@@ -1,0 +1,9 @@
+[library]
+name = "clikt"
+
+[roots]
+entry_supertypes = [
+    "com.github.ajalt.clikt.core.CliktCommand",
+    "com.github.ajalt.clikt.core.SuspendingCliktCommand",
+    "com.github.ajalt.clikt.core.CoreCliktCommand",
+]

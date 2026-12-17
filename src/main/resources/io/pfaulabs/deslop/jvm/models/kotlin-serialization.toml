@@ -1,0 +1,12 @@
+[library]
+name = "kotlin-serialization"
+
+[reflection]
+serializer_type_annotations = [
+    "kotlinx.serialization.Serializable",
+]
+
+[annotations]
+inert_annotations = [
+    "kotlinx.serialization.ExperimentalSerializationApi",
+]

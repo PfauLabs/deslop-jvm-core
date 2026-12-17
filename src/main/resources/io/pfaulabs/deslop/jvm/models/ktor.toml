@@ -1,0 +1,14 @@
+[library]
+name = "ktor"
+
+[roots]
+entry_supertypes = [
+    "io.ktor.server.application.Application",
+    "io.ktor.server.application.ApplicationPlugin",
+    "io.ktor.server.application.BaseApplicationPlugin",
+]
+
+[boilerplate]
+resource_types = [
+    "io.ktor.client.HttpClient",
+]

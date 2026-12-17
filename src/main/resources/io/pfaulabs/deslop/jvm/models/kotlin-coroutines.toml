@@ -1,0 +1,25 @@
+[library]
+name = "kotlin-coroutines"
+
+[async]
+blocking_calls = [
+    "kotlinx.coroutines.BuildersKt#runBlocking",
+    "kotlinx.coroutines.BuildersKt__BuildersKt#runBlocking",
+    "kotlinx.coroutines#runBlocking",
+]
+offload_methods = [
+    "withContext",
+    "runInterruptible",
+]
+scheduler_methods = [
+    "flowOn",
+]
+blocking_schedulers = [
+    "Dispatchers.IO",
+]
+
+[time_in_test]
+sleep = [
+    "kotlinx.coroutines.DelayKt#delay",
+    "kotlinx.coroutines#delay",
+]

@@ -1,0 +1,13 @@
+[library]
+name = "firebase"
+artifacts = [
+    "com.google.firebase:firebase-firestore",
+    "com.google.firebase:firebase-database",
+]
+jar_prefixes = [
+    "firebase-firestore-",
+    "firebase-database-",
+]
+
+[reflection]
+reflective_serializer = true

@@ -1,0 +1,33 @@
+# deslop-jvm-core
+
+Zero-dependency Java 17 core library shared by [jakiri](https://github.com/PfauLabs/jakiri) (Java) and [kotachi](https://github.com/PfauLabs/kotachi) (Kotlin).
+
+## What It Provides
+
+- **`io.pfaulabs.deslop.jvm.toml`**: Strict, dependency-free TOML subset parser (`TomlReader`, `TomlParseException`).
+- **`io.pfaulabs.deslop.jvm.model`**: Declarative JVM & Kotlin framework model loader (`LibraryModels`, `SemanticModels`, `FqMatcher`, `ArtifactRule`, `MetaAnnotationMode`, `ModelException`) with 42 bundled `.toml` ecosystem packs and hybrid artifact/JAR activation.
+- **`io.pfaulabs.deslop.jvm.bytecode`**: Zero-dependency streaming `.class` file scanner (`BytecodeRefScanner`) extracting types, cross-package types, methods, fields, supertypes, and SAM-lambda implementors.
+- **`io.pfaulabs.deslop.jvm.scan`**: External resource, `META-INF/services`, Spring `spring.factories` / `*.imports`, GraphQL SDL (`GraphqlSchemaScanner`), and comment-aware sibling-source identifier scanner (`ExternalResourceScanner`).
+
+## Usage (Gradle)
+
+```kotlin
+repositories {
+    maven("https://pfaulabs.github.io/deslop-jvm-core/maven")
+}
+
+dependencies {
+    implementation("io.pfaulabs:deslop-jvm-core:0.1.0")
+}
+```
+
+## Build & Verification
+
+```sh
+./gradlew check
+./gradlew publishAllPublicationsToPagesRepository -PreleaseVersion=0.1.0
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

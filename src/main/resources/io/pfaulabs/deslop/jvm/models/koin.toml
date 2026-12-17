@@ -1,0 +1,14 @@
+[library]
+name = "koin"
+
+[roots]
+entry_annotations = [
+    "org.koin.core.annotation.Module",
+    "org.koin.core.annotation.ComponentScan",
+]
+instantiated_annotations = [
+    "org.koin.core.annotation.Single",
+    "org.koin.core.annotation.Factory",
+    "org.koin.core.annotation.Scoped",
+    "org.koin.core.annotation.KoinViewModel",
+]

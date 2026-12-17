@@ -1,0 +1,16 @@
+[library]
+name = "kotest-mockk"
+
+[roots]
+entry_supertypes = [
+    "io.kotest.core.spec.style.*",
+]
+
+[test]
+mock_annotations = [
+    "io.mockk.impl.annotations.MockK",
+    "io.mockk.impl.annotations.RelaxedMockK",
+    "io.mockk.impl.annotations.SpyK",
+    "com.ninjasquad.springmockk.MockkBean",
+    "com.ninjasquad.springmockk.SpykBean",
+]

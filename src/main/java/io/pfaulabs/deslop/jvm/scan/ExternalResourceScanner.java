@@ -1,0 +1,376 @@
+package io.pfaulabs.deslop.jvm.scan;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet; // determinism: lookup only
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import lombok.experimental.UtilityClass;
+
+/**
+ * Scans non-primary JVM inputs (resources, {@code META-INF/services}, Spring
+ * {@code spring.factories} / {@code *.imports}, XML/YAML/properties/JSON, GraphQL schemas, and
+ * sibling JVM-language source directories) so reflective and cross-language references keep
+ * declarations live.
+ */
+@UtilityClass
+public final class ExternalResourceScanner {
+    private static final long MAX_FILE_BYTES = 1024 * 1024;
+    private static final Pattern FQCN_PATTERN = Pattern.compile(
+            "\\b([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+(?:\\.[A-Z][A-Za-z0-9_$]*)+)\\b"
+    );
+    private static final Pattern RESOURCE_CLASS_KEY_PATTERN = Pattern.compile(
+            "(?i)\\b(?:main|main-class|class|className|implementation|entrypoint|bootstrapper|loader)\\b"
+                    + "\\s*[:=]\\s*[\"']?([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*(?:\\.[A-Z][A-Za-z0-9_$]*)+)[\"']?"
+    );
+    private static final Set<String> TEXT_RESOURCE_EXTS = Set.of(
+            ".xml", ".yml", ".yaml", ".properties", ".json", ".conf", ".toml", ".txt",
+            ".imports", ".factories", ".cfg", ".jsp", ".ftl", ".html"
+    );
+    private static final Set<String> GRAPHQL_EXTS = Set.of(".graphql", ".graphqls", ".gql");
+    private static final Set<String> OTHER_LANG_EXTS = Set.of(".java", ".kt", ".kts", ".groovy", ".scala");
+
+    /**
+     * Aggregated external resource and sibling-source references with deterministic sorted collections.
+     *
+     * @param serviceProviders service interfaces and implementations from {@code META-INF/services/},
+     *                         {@code META-INF/spring.factories}, and {@code META-INF/spring/*.imports}
+     * @param resourceFqNames fully-qualified class names referenced in resources or sibling sources
+     * @param otherLangIdentifiers code identifiers found outside comments in sibling-language sources
+     * @param graphqlTypeFields GraphQL schema {@code typeName -> fieldNames} mappings
+     */
+    public record ScanResult(
+            Set<String> serviceProviders,
+            Set<String> resourceFqNames,
+            Set<String> otherLangIdentifiers,
+            Map<String, Set<String>> graphqlTypeFields
+    ) {}
+
+    /**
+     * Scans resource directories and sibling-language source directories deterministically.
+     *
+     * @param resourceDirs resource directories to scan (may be {@code null} or empty)
+     * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
+     * @return immutable deterministic {@link ScanResult}
+     */
+    public static ScanResult scan(Collection<Path> resourceDirs, Collection<Path> otherSourceDirs) {
+        var serviceProviders = new TreeSet<String>();
+        var resourceFqNames = new TreeSet<String>();
+        var otherLangIdentBuf = new HashSet<String>();
+        var graphqlTypeFields = new TreeMap<String, Set<String>>();
+
+        if (resourceDirs != null && !resourceDirs.isEmpty()) {
+            var sortedResDirs = new TreeSet<Path>();
+            for (var dir : resourceDirs) {
+                if (dir != null) {
+                    sortedResDirs.add(dir.toAbsolutePath().normalize());
+                }
+            }
+            for (var dir : sortedResDirs) {
+                scanResourceDir(dir, resourceFqNames, serviceProviders, graphqlTypeFields);
+            }
+        }
+
+        if (otherSourceDirs != null && !otherSourceDirs.isEmpty()) {
+            var sortedOtherDirs = new TreeSet<Path>();
+            for (var dir : otherSourceDirs) {
+                if (dir != null) {
+                    sortedOtherDirs.add(dir.toAbsolutePath().normalize());
+                }
+            }
+            for (var dir : sortedOtherDirs) {
+                scanOtherSourceDir(dir, otherLangIdentBuf, resourceFqNames);
+            }
+        }
+
+        var otherLangIdentifiers = new TreeSet<>(otherLangIdentBuf);
+        var frozenGraphql = new TreeMap<String, Set<String>>();
+        for (var e : graphqlTypeFields.entrySet()) {
+            frozenGraphql.put(e.getKey(), Collections.unmodifiableSet(e.getValue()));
+        }
+        return new ScanResult(
+                Collections.unmodifiableSet(serviceProviders),
+                Collections.unmodifiableSet(resourceFqNames),
+                Collections.unmodifiableSet(otherLangIdentifiers),
+                Collections.unmodifiableMap(frozenGraphql)
+        );
+    }
+
+    /**
+     * Extracts fully-qualified class names (at least two package segments plus an uppercase type
+     * name) from arbitrary text or string literals into {@code out}, normalizing nested {@code $}
+     * separators to {@code .}.
+     *
+     * @param text text or string literal to scan
+     * @param out mutable destination set
+     */
+    public static void scanTextForFqNames(String text, Set<String> out) {
+        if (text == null || text.length() < 5) {
+            return;
+        }
+        var dots = 0;
+        var dotUpper = false;
+        var len = text.length();
+        for (var i = 0; i < len; i++) {
+            if (text.charAt(i) == '.') {
+                dots++;
+                if (i + 1 < len) {
+                    var next = text.charAt(i + 1);
+                    if (next >= 'A' && next <= 'Z') {
+                        dotUpper = true;
+                    }
+                }
+                if (dots >= 2 && dotUpper) {
+                    break;
+                }
+            }
+        }
+        if (dots < 2 || !dotUpper) {
+            return;
+        }
+        var m = FQCN_PATTERN.matcher(text);
+        while (m.find()) {
+            out.add(normalizeFqName(m.group(1)));
+        }
+    }
+
+    /**
+     * Comment-aware single-pass scan of JVM-language source text (Java, Kotlin, Groovy, Scala)
+     * that adds code and string-literal identifiers into {@code out} while skipping {@code //}
+     * line comments and block comments ({@code /*} ... <code>*&#47;</code>).
+     *
+     * @param content source file text
+     * @param out mutable destination set
+     */
+    public static void scanSourceFileIdentifiers(String content, Set<String> out) {
+        if (content == null || content.isEmpty()) {
+            return;
+        }
+        var len = content.length();
+        var i = 0;
+        while (i < len) {
+            var c = content.charAt(i);
+            if (c == '/' && i + 1 < len) {
+                var next = content.charAt(i + 1);
+                if (next == '/') {
+                    var nl = content.indexOf('\n', i + 2);
+                    i = nl < 0 ? len : nl + 1;
+                    continue;
+                }
+                if (next == '*') {
+                    var end = content.indexOf("*/", i + 2);
+                    i = end < 0 ? len : end + 2;
+                    continue;
+                }
+                i++;
+            } else if (c == '"' && i + 2 < len && content.charAt(i + 1) == '"' && content.charAt(i + 2) == '"') {
+                var end = tripleQuotedEnd(content, i);
+                scanPlainIdentifiers(content, i + 3, end, out);
+                i = Math.min(end + 3, len);
+            } else if (c == '"' || c == '\'') {
+                var end = quotedLiteralEnd(content, i);
+                scanPlainIdentifiers(content, i + 1, end, out);
+                i = end;
+            } else if (Character.isJavaIdentifierStart(c)) {
+                var start = i++;
+                while (i < len && Character.isJavaIdentifierPart(content.charAt(i))) {
+                    i++;
+                }
+                out.add(content.substring(start, i));
+            } else if (Character.isJavaIdentifierPart(c)) {
+                while (i < len && Character.isJavaIdentifierPart(content.charAt(i))) {
+                    i++;
+                }
+            } else {
+                i++;
+            }
+        }
+    }
+
+    private static List<Path> listRegularFiles(Path dir) {
+        if (!Files.isDirectory(dir)) {
+            return List.of();
+        }
+        try (Stream<Path> walk = Files.walk(dir)) {
+            return walk.filter(Files::isRegularFile).sorted().toList();
+        } catch (IOException ignored) {
+            return List.of();
+        }
+    }
+
+    private static void scanResourceDir(
+            Path dir,
+            Set<String> fqNames,
+            Set<String> serviceProviders,
+            Map<String, Set<String>> graphqlTypeFields
+    ) {
+        for (var file : listRegularFiles(dir)) {
+            var fileName = file.getFileName().toString();
+            var rel = dir.relativize(file).toString().replace('\\', '/');
+            var isServiceFile = rel.startsWith("META-INF/services/");
+            var isSpringRegistration = rel.equals("META-INF/spring.factories")
+                    || (rel.startsWith("META-INF/spring/") && rel.endsWith(".imports"));
+            var isGraphql = hasExtension(fileName, GRAPHQL_EXTS);
+            if (!isServiceFile && !isSpringRegistration && !isGraphql && !hasExtension(fileName, TEXT_RESOURCE_EXTS)) {
+                continue;
+            }
+            try {
+                if (Files.size(file) > MAX_FILE_BYTES) {
+                    continue;
+                }
+                var content = Files.readString(file, StandardCharsets.UTF_8);
+                if (isGraphql) {
+                    GraphqlSchemaScanner.scanContent(content, graphqlTypeFields);
+                } else if (isServiceFile) {
+                    serviceProviders.add(normalizeFqName(rel.substring("META-INF/services/".length())));
+                    for (var line : content.split("\n")) {
+                        var hash = line.indexOf('#');
+                        var clean = (hash >= 0 ? line.substring(0, hash) : line).trim();
+                        if (!clean.isEmpty()) {
+                            var normalized = normalizeFqName(clean);
+                            serviceProviders.add(normalized);
+                            fqNames.add(normalized);
+                        }
+                    }
+                } else {
+                    var m = FQCN_PATTERN.matcher(content);
+                    while (m.find()) {
+                        var name = normalizeFqName(m.group(1));
+                        fqNames.add(name);
+                        if (isSpringRegistration) {
+                            serviceProviders.add(name);
+                        }
+                    }
+                    var km = RESOURCE_CLASS_KEY_PATTERN.matcher(content);
+                    while (km.find()) {
+                        var name = normalizeFqName(km.group(1));
+                        fqNames.add(name);
+                        if (isSpringRegistration) {
+                            serviceProviders.add(name);
+                        }
+                    }
+                }
+            } catch (IOException ignored) {
+                // Skip unreadable or non-UTF-8 binary resources.
+            }
+        }
+    }
+
+    private static void scanOtherSourceDir(Path dir, Set<String> idents, Set<String> fqNames) {
+        for (var file : listRegularFiles(dir)) {
+            if (!hasExtension(file.getFileName().toString(), OTHER_LANG_EXTS)) {
+                continue;
+            }
+            try {
+                if (Files.size(file) > MAX_FILE_BYTES) {
+                    continue;
+                }
+                var content = Files.readString(file, StandardCharsets.UTF_8);
+                var withoutComments = stripCommentsPreservingStrings(content);
+                var fq = FQCN_PATTERN.matcher(withoutComments);
+                while (fq.find()) {
+                    fqNames.add(normalizeFqName(fq.group(1)));
+                }
+                scanSourceFileIdentifiers(content, idents);
+            } catch (IOException ignored) {
+                // Skip unreadable or non-UTF-8 files.
+            }
+        }
+    }
+
+    private static String stripCommentsPreservingStrings(String content) {
+        var len = content.length();
+        var sb = new StringBuilder(len);
+        var i = 0;
+        while (i < len) {
+            var c = content.charAt(i);
+            if (c == '/' && i + 1 < len) {
+                var next = content.charAt(i + 1);
+                if (next == '/') {
+                    var nl = content.indexOf('\n', i + 2);
+                    i = nl < 0 ? len : nl;
+                    continue;
+                }
+                if (next == '*') {
+                    var end = content.indexOf("*/", i + 2);
+                    sb.append(' ');
+                    i = end < 0 ? len : end + 2;
+                    continue;
+                }
+            } else if (c == '"' && i + 2 < len && content.charAt(i + 1) == '"' && content.charAt(i + 2) == '"') {
+                var end = tripleQuotedEnd(content, i);
+                var after = Math.min(end + 3, len);
+                sb.append(content, i, after);
+                i = after;
+                continue;
+            } else if (c == '"' || c == '\'') {
+                var end = quotedLiteralEnd(content, i);
+                sb.append(content, i, end);
+                i = end;
+                continue;
+            }
+            sb.append(c);
+            i++;
+        }
+        return sb.toString();
+    }
+
+    private static void scanPlainIdentifiers(String text, int start, int end, Set<String> out) {
+        var i = start;
+        while (i < end) {
+            var c = text.charAt(i);
+            if (Character.isJavaIdentifierStart(c)) {
+                var tokenStart = i++;
+                while (i < end && Character.isJavaIdentifierPart(text.charAt(i))) {
+                    i++;
+                }
+                out.add(text.substring(tokenStart, i));
+            } else if (Character.isJavaIdentifierPart(c)) {
+                while (i < end && Character.isJavaIdentifierPart(text.charAt(i))) {
+                    i++;
+                }
+            } else {
+                i++;
+            }
+        }
+    }
+
+    private static int quotedLiteralEnd(String text, int start) {
+        var quote = text.charAt(start);
+        var len = text.length();
+        var i = start + 1;
+        while (i < len && text.charAt(i) != quote && text.charAt(i) != '\n') {
+            i += text.charAt(i) == '\\' ? 2 : 1;
+        }
+        return Math.min(i + 1, len);
+    }
+
+    private static int tripleQuotedEnd(String text, int start) {
+        var close = text.indexOf("\"\"\"", start + 3);
+        return close < 0 ? text.length() : close;
+    }
+
+    private static String normalizeFqName(String raw) {
+        return raw.indexOf('$') >= 0 ? raw.replace('$', '.') : raw;
+    }
+
+    private static boolean hasExtension(String filename, Set<String> exts) {
+        var lower = filename.toLowerCase(Locale.ROOT);
+        for (var ext : exts) {
+            if (lower.endsWith(ext)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
