@@ -16,6 +16,10 @@ scheduler_methods = [
 ]
 blocking_schedulers = [
     "Dispatchers.IO",
+    "IO",
+    "asCoroutineDispatcher",
+    "newFixedThreadPoolContext",
+    "newSingleThreadContext",
 ]
 
 [time_in_test]

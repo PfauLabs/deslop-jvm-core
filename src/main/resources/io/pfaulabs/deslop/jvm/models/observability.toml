@@ -14,3 +14,10 @@ resource_types = [
     "io.opentelemetry.api.trace.Tracer",
     "io.opentelemetry.api.metrics.Meter",
 ]
+
+[annotations]
+inert_packages = [
+    "io.micrometer.core.annotation.*",
+    "io.micrometer.observation.annotation.*",
+    "io.opentelemetry.instrumentation.annotations.*",
+]

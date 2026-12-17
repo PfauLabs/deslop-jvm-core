@@ -89,6 +89,7 @@ blocking_calls = [
     "java.net.HttpURLConnection#connect",
     "java.net.HttpURLConnection#getResponseCode",
     "java.net.HttpURLConnection#getInputStream",
+    "java.net.URL#openStream",
     "java.net.URLConnection#connect",
     "java.net.URLConnection#getInputStream",
     "java.net.Socket#connect",
@@ -123,6 +124,7 @@ clocks = [
     "java.time.MonthDay",
     "java.time.Clock#system*",
     "java.lang.System#currentTimeMillis",
+    "java.lang.System#nanoTime",
     "java.util.Calendar#getInstance",
     "java.util.Date#<init>",
     "java.util.GregorianCalendar#<init>",
@@ -132,4 +134,9 @@ sleep = [
     "java.util.concurrent.TimeUnit#sleep",
     "java.util.concurrent.locks.LockSupport#parkNanos",
     "java.util.concurrent.locks.LockSupport#parkUntil",
+]
+
+[annotations]
+inert_packages = [
+    "java.lang.*",
 ]

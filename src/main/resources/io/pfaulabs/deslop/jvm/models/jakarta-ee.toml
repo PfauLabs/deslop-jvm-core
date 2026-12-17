@@ -367,6 +367,12 @@ blocking_calls = [
 ]
 
 [annotations]
+inert_packages = [
+    "javax.annotation.*",
+    "jakarta.annotation.*",
+    "javax.validation.constraints.*",
+    "jakarta.validation.constraints.*",
+]
 lifecycle_annotations = [
     "jakarta.annotation.PostConstruct",
     "javax.annotation.PostConstruct",

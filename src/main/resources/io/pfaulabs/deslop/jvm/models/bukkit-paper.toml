@@ -10,3 +10,10 @@ entry_supertypes = [
     "io.papermc.paper.plugin.bootstrap.PluginBootstrap",
     "io.papermc.paper.plugin.loader.PluginLoader",
 ]
+
+[async]
+blocking_calls = [
+    "org.bukkit.configuration.file.YamlConfiguration#loadConfiguration",
+    "org.bukkit.configuration.file.FileConfiguration#load",
+    "org.bukkit.configuration.file.FileConfiguration#save",
+]

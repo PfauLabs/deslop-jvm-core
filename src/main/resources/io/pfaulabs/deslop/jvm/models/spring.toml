@@ -194,3 +194,11 @@ mock_annotations = [
     "org.springframework.test.context.bean.override.mockito.MockitoBean",
     "org.springframework.test.context.bean.override.mockito.MockitoSpyBean",
 ]
+
+[annotations]
+inert_packages = [
+    "org.springframework.lang.*",
+    "org.springframework.transaction.annotation.*",
+    "org.springframework.cache.annotation.*",
+    "org.springframework.security.access.*",
+]

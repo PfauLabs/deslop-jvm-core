@@ -51,3 +51,9 @@ entry_supertypes = [
 entity_annotations = [
     "androidx.room.Entity",
 ]
+
+[annotations]
+inert_packages = [
+    "androidx.annotation.*",
+    "android.annotation.*",
+]

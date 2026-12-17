@@ -6,6 +6,9 @@ entry_annotations = [
     "kotlin.js.JsExport",
     "kotlin.jvm.JvmStatic",
     "kotlin.native.CName",
+    "kotlin.test.Test",
+    "kotlin.test.BeforeTest",
+    "kotlin.test.AfterTest",
 ]
 
 [async]

@@ -22,3 +22,8 @@ blocking_calls = [
 sleep = [
     "com.google.common.util.concurrent.Uninterruptibles#sleepUninterruptibly",
 ]
+
+[annotations]
+inert_packages = [
+    "com.google.common.annotations.*",
+]

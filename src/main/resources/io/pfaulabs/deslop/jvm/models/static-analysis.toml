@@ -19,3 +19,13 @@ bean_annotations = [
     "com.google.auto.value.AutoValue",
     "org.immutables.value.Value.Immutable",
 ]
+
+[annotations]
+inert_packages = [
+    "com.google.errorprone.annotations.*",
+    "org.jspecify.*",
+    "edu.umd.cs.findbugs.annotations.*",
+    "org.checkerframework.*",
+    "lombok.*",
+    "io.swagger.*",
+]
