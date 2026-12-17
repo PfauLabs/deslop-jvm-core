@@ -38,7 +38,13 @@ public final class ExternalResourceScanner {
             ".imports", ".factories", ".cfg", ".jsp", ".ftl", ".html"
     );
     private static final Set<String> GRAPHQL_EXTS = Set.of(".graphql", ".graphqls", ".gql");
-    private static final Set<String> OTHER_LANG_EXTS = Set.of(".java", ".kt", ".kts", ".groovy", ".scala");
+    private static final Set<String> ALL_OTHER_LANG_EXTS = Set.of(".java", ".kt", ".kts", ".groovy", ".scala");
+
+    /** Sibling-language source extensions when Java is the primary analyzed language (used by jakiri). */
+    public static final Set<String> JAVA_SIBLING_EXTENSIONS = Set.of(".kt", ".kts", ".groovy", ".scala");
+
+    /** Sibling-language source extensions when Kotlin is the primary analyzed language (used by kotachi). */
+    public static final Set<String> KOTLIN_SIBLING_EXTENSIONS = Set.of(".java", ".groovy", ".scala");
 
     /**
      * Aggregated external resource and sibling-source references with deterministic sorted collections.
@@ -57,17 +63,41 @@ public final class ExternalResourceScanner {
     ) {}
 
     /**
-     * Scans resource directories and sibling-language source directories deterministically.
+     * Scans resource directories and sibling-language source directories deterministically using
+     * all known JVM sibling extensions. Prefer {@link #scan(Collection, Collection, Set)} with
+     * {@link #JAVA_SIBLING_EXTENSIONS} or {@link #KOTLIN_SIBLING_EXTENSIONS} so a shared source
+     * directory (such as {@code src/main/java} registered under {@code kotlin.srcDirs}) never
+     * causes primary-language files to count as sibling-language references to themselves.
      *
      * @param resourceDirs resource directories to scan (may be {@code null} or empty)
      * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
      * @return immutable deterministic {@link ScanResult}
      */
     public static ScanResult scan(Collection<Path> resourceDirs, Collection<Path> otherSourceDirs) {
+        return scan(resourceDirs, otherSourceDirs, ALL_OTHER_LANG_EXTS);
+    }
+
+    /**
+     * Scans resource directories and sibling-language source directories deterministically,
+     * scanning only files matching {@code otherLangExtensions} inside {@code otherSourceDirs}.
+     *
+     * @param resourceDirs resource directories to scan (may be {@code null} or empty)
+     * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
+     * @param otherLangExtensions lowercase filename extensions (including leading dot) to treat as sibling-language sources
+     * @return immutable deterministic {@link ScanResult}
+     */
+    public static ScanResult scan(
+            Collection<Path> resourceDirs,
+            Collection<Path> otherSourceDirs,
+            Set<String> otherLangExtensions
+    ) {
         var serviceProviders = new TreeSet<String>();
         var resourceFqNames = new TreeSet<String>();
         var otherLangIdentBuf = new HashSet<String>();
         var graphqlTypeFields = new TreeMap<String, Set<String>>();
+        var siblingExts = (otherLangExtensions == null || otherLangExtensions.isEmpty())
+                ? Set.<String>of()
+                : otherLangExtensions;
 
         if (resourceDirs != null && !resourceDirs.isEmpty()) {
             var sortedResDirs = new TreeSet<Path>();
@@ -81,7 +111,7 @@ public final class ExternalResourceScanner {
             }
         }
 
-        if (otherSourceDirs != null && !otherSourceDirs.isEmpty()) {
+        if (otherSourceDirs != null && !otherSourceDirs.isEmpty() && !siblingExts.isEmpty()) {
             var sortedOtherDirs = new TreeSet<Path>();
             for (var dir : otherSourceDirs) {
                 if (dir != null) {
@@ -89,7 +119,7 @@ public final class ExternalResourceScanner {
                 }
             }
             for (var dir : sortedOtherDirs) {
-                scanOtherSourceDir(dir, otherLangIdentBuf, resourceFqNames);
+                scanOtherSourceDir(dir, siblingExts, otherLangIdentBuf, resourceFqNames);
             }
         }
 
@@ -266,9 +296,11 @@ public final class ExternalResourceScanner {
         }
     }
 
-    private static void scanOtherSourceDir(Path dir, Set<String> idents, Set<String> fqNames) {
+    private static void scanOtherSourceDir(
+            Path dir, Set<String> siblingExts, Set<String> idents, Set<String> fqNames
+    ) {
         for (var file : listRegularFiles(dir)) {
-            if (!hasExtension(file.getFileName().toString(), OTHER_LANG_EXTS)) {
+            if (!hasExtension(file.getFileName().toString(), siblingExts)) {
                 continue;
             }
             try {

@@ -137,4 +137,34 @@ final class ExternalResourceScannerTest {
         assertThat(gql).containsOnlyKeys("Named");
         assertThat(gql.get("Named")).containsExactly("name");
     }
+
+    @Test
+    void respectsConfiguredSiblingExtensionsInSharedSourceDir(@TempDir Path root) throws IOException {
+        var sharedDir = root.resolve("src/main/java/demo");
+        Files.createDirectories(sharedDir);
+        Files.writeString(sharedDir.resolve("Leftover.java"), """
+                package demo;
+                final class Leftover {
+                    static void deadMethod() {}
+                }
+                """);
+        Files.writeString(sharedDir.resolve("Helper.kt"), """
+                package demo
+                fun kotlinEntry() = liveFromKotlin()
+                """);
+
+        var javaResult = ExternalResourceScanner.scan(
+                List.of(), List.of(root.resolve("src/main/java")), ExternalResourceScanner.JAVA_SIBLING_EXTENSIONS
+        );
+        assertThat(javaResult.otherLangIdentifiers())
+                .contains("kotlinEntry", "liveFromKotlin")
+                .doesNotContain("Leftover", "deadMethod");
+
+        var kotlinResult = ExternalResourceScanner.scan(
+                List.of(), List.of(root.resolve("src/main/java")), ExternalResourceScanner.KOTLIN_SIBLING_EXTENSIONS
+        );
+        assertThat(kotlinResult.otherLangIdentifiers())
+                .contains("Leftover", "deadMethod")
+                .doesNotContain("kotlinEntry", "liveFromKotlin");
+    }
 }
