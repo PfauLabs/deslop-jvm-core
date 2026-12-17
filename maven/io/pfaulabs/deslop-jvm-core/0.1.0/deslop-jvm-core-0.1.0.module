@@ -1,0 +1,100 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.pfaulabs",
+    "module": "deslop-jvm-core",
+    "version": "0.1.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "deslop-jvm-core-0.1.0.jar",
+          "url": "deslop-jvm-core-0.1.0.jar",
+          "size": 95445,
+          "sha512": "14d16672b7f2e7273849f22c6f2fc6b0eb876da871ac66be94f72b3361be38e39d5ce64665395d8ac1e59280c546e70c6a712904a612a9e8cea50dab00c46a8f",
+          "sha256": "0e35d3c8f9f1b4d3269b3bbfc7e3dc1b97d2810a25cc2e31530c59881aaf5834",
+          "sha1": "b50174c296d00e60f87d130d537c6daafb7c08a6",
+          "md5": "ce9e34f82079a3887a232848bac6588f"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "deslop-jvm-core-0.1.0.jar",
+          "url": "deslop-jvm-core-0.1.0.jar",
+          "size": 95445,
+          "sha512": "14d16672b7f2e7273849f22c6f2fc6b0eb876da871ac66be94f72b3361be38e39d5ce64665395d8ac1e59280c546e70c6a712904a612a9e8cea50dab00c46a8f",
+          "sha256": "0e35d3c8f9f1b4d3269b3bbfc7e3dc1b97d2810a25cc2e31530c59881aaf5834",
+          "sha1": "b50174c296d00e60f87d130d537c6daafb7c08a6",
+          "md5": "ce9e34f82079a3887a232848bac6588f"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "deslop-jvm-core-0.1.0-sources.jar",
+          "url": "deslop-jvm-core-0.1.0-sources.jar",
+          "size": 53094,
+          "sha512": "b69a98086d4c95530e1c754f107c90f1636d594a832eabd9f306be4333271455f5d7132a2170257fb3c84e02a45345e14b2a9b350fb33ec1bb7b10a35595390f",
+          "sha256": "5dc3c2106349ebfa8c528fc05496051eba070cd5c92a1ef950fa888d6fb6e4db",
+          "sha1": "7b7ca9a20d1aa00a640b7e663485df2f1f3c81ee",
+          "md5": "99df561cfc2bcdaa0fcab1dd68844d7b"
+        }
+      ]
+    },
+    {
+      "name": "javadocElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "deslop-jvm-core-0.1.0-javadoc.jar",
+          "url": "deslop-jvm-core-0.1.0-javadoc.jar",
+          "size": 174562,
+          "sha512": "8777592d7d039ee85949188623b521254262474d2d901082da71508591ffcfae9dd1f1585329e581f8d6dcfb748b2f9513772c1f3e068d0cde5eea3b69a8e130",
+          "sha256": "5fd6104ccdf3a5f77a6c9b32294fac890e5fceeaf9d59b0a979ffee8f0bbc0f0",
+          "sha1": "a6bb22cc8ac607fc37d689bd7412e4f965de4500",
+          "md5": "6d987c764f375740f2beba8b35b30a0d"
+        }
+      ]
+    }
+  ]
+}
