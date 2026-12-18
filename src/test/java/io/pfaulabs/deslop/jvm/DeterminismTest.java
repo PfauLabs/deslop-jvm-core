@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 final class DeterminismTest {
@@ -51,6 +52,30 @@ final class DeterminismTest {
                         .doesNotContain("import javax.lang.model.")
                         .doesNotContain("import org.gradle.");
             }
+        }
+    }
+
+    @Test
+    void everyMainPackageDeclaresNullMarkedPackageInfo() throws IOException {
+        var mainDir = repoRoot().resolve("src/main/java");
+        var pkgDirs = new TreeSet<Path>();
+        try (var walk = Files.walk(mainDir)) {
+            for (var f : walk.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
+                var parent = f.getParent();
+                if (parent != null) {
+                    pkgDirs.add(parent);
+                }
+            }
+        }
+        assertThat(pkgDirs).isNotEmpty();
+        for (var pkgDir : pkgDirs) {
+            var pkgInfo = pkgDir.resolve("package-info.java");
+            assertThat(pkgInfo).as("missing @NullMarked package-info.java in %s", pkgDir).isRegularFile();
+            var text = Files.readString(pkgInfo, StandardCharsets.UTF_8);
+            assertThat(text)
+                    .as("@NullMarked annotation in %s", pkgInfo)
+                    .contains("import org.jspecify.annotations.NullMarked;")
+                    .contains("@NullMarked");
         }
     }
 
