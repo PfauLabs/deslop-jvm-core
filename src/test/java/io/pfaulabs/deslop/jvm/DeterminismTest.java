@@ -1,6 +1,6 @@
 package io.pfaulabs.deslop.jvm;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.pfaulabs.deslop.jvm.model.LibraryModels;
 import io.pfaulabs.deslop.jvm.model.MetaAnnotationMode;
@@ -21,7 +21,8 @@ final class DeterminismTest {
     void noUnorderedHashCollectionsInMainSources() throws IOException {
         var mainDir = repoRoot().resolve("src/main/java");
         try (var walk = Files.walk(mainDir)) {
-            var files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+            var files =
+                    walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
             assertThat(files).isNotEmpty();
             for (var f : files) {
                 var lines = Files.readAllLines(f, StandardCharsets.UTF_8);
@@ -41,7 +42,8 @@ final class DeterminismTest {
     void noCompilerOrToolSpecificImportsInMainSources() throws IOException {
         var mainDir = repoRoot().resolve("src/main/java");
         try (var walk = Files.walk(mainDir)) {
-            var files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+            var files =
+                    walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
             assertThat(files).isNotEmpty();
             for (var f : files) {
                 var text = Files.readString(f, StandardCharsets.UTF_8);
@@ -60,7 +62,8 @@ final class DeterminismTest {
         var mainDir = repoRoot().resolve("src/main/java");
         var pkgDirs = new TreeSet<Path>();
         try (var walk = Files.walk(mainDir)) {
-            for (var f : walk.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
+            for (var f :
+                    walk.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
                 var parent = f.getParent();
                 if (parent != null) {
                     pkgDirs.add(parent);
@@ -70,7 +73,9 @@ final class DeterminismTest {
         assertThat(pkgDirs).isNotEmpty();
         for (var pkgDir : pkgDirs) {
             var pkgInfo = pkgDir.resolve("package-info.java");
-            assertThat(pkgInfo).as("missing @NullMarked package-info.java in %s", pkgDir).isRegularFile();
+            assertThat(pkgInfo)
+                    .as("missing @NullMarked package-info.java in %s", pkgDir)
+                    .isRegularFile();
             var text = Files.readString(pkgInfo, StandardCharsets.UTF_8);
             assertThat(text)
                     .as("@NullMarked annotation in %s", pkgInfo)
@@ -85,7 +90,8 @@ final class DeterminismTest {
         var m2 = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
 
         assertThat(new ArrayList<>(m1.activePackNames())).isEqualTo(new ArrayList<>(m2.activePackNames()));
-        assertThat(m1.semanticModels().fingerprint()).isEqualTo(m2.semanticModels().fingerprint());
+        assertThat(m1.semanticModels().fingerprint())
+                .isEqualTo(m2.semanticModels().fingerprint());
         assertThat(new ArrayList<>(m1.reflection().payloadParamAnnotations()))
                 .isEqualTo(new ArrayList<>(m2.reflection().payloadParamAnnotations()));
         assertThat(new ArrayList<>(m1.roots().entryAnnotations().exact()))

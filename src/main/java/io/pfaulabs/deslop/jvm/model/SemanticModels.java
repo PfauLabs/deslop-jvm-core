@@ -35,12 +35,10 @@ public record SemanticModels(
         Set<String> blockingSchedulerMethods,
         Set<String> blockingSchedulerTokens,
         Set<String> wallClocks,
-        Set<String> sleepCalls
-) {
+        Set<String> sleepCalls) {
     /** Empty semantic models instance. */
     public static final SemanticModels EMPTY = new SemanticModels(
-            Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of()
-    );
+            Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
 
     /** Canonical constructor normalizing every set to an unmodifiable sorted {@link java.util.TreeSet}. */
     public SemanticModels {

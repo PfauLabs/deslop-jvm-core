@@ -11,7 +11,10 @@ import org.jspecify.annotations.Nullable;
  */
 @UtilityClass
 class JvmDescriptors {
-    record MethodDescriptor(String paramsCsv, List<String> referencedInternals, @Nullable String returnInternal) {}
+    record MethodDescriptor(
+            String paramsCsv,
+            List<String> referencedInternals,
+            @Nullable String returnInternal) {}
 
     @Nullable String unwrapClassInternalName(@Nullable String raw) {
         if (raw == null || raw.isEmpty()) {

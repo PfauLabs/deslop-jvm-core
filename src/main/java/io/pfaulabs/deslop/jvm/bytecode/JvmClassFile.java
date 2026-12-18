@@ -25,8 +25,7 @@ record JvmClassFile(
         List<String> interfaces,
         ConstantPool constantPool,
         List<String> fieldDescriptors,
-        List<String> methodDescriptors
-) {
+        List<String> methodDescriptors) {
     private static final int CLASS_MAGIC = 0xCAFEBABE;
 
     record NameAndType(String name, String descriptor) {}
@@ -69,14 +68,8 @@ record JvmClassFile(
             var fieldDescs = readMemberDescriptors(in, cp);
             var methodDescs = readMemberDescriptors(in, cp);
 
-            return Optional.of(new JvmClassFile(
-                    thisInternal,
-                    superInternal,
-                    List.copyOf(ifaces),
-                    cp,
-                    fieldDescs,
-                    methodDescs
-            ));
+            return Optional.of(
+                    new JvmClassFile(thisInternal, superInternal, List.copyOf(ifaces), cp, fieldDescs, methodDescs));
         } catch (EOFException | UTFDataFormatException malformed) {
             return Optional.empty();
         }
@@ -156,9 +149,13 @@ record JvmClassFile(
                         i++; // 2-slot entry (JVMS §4.4.5)
                     }
                     case TAG_CLASS, TAG_STRING, TAG_METHOD_TYPE, TAG_MODULE, TAG_PACKAGE ->
-                            idx1[i] = (char) in.readUnsignedShort();
-                    case TAG_FIELDREF, TAG_METHODREF, TAG_INTERFACE_METHODREF,
-                            TAG_NAME_AND_TYPE, TAG_DYNAMIC, TAG_INVOKE_DYNAMIC -> {
+                        idx1[i] = (char) in.readUnsignedShort();
+                    case TAG_FIELDREF,
+                            TAG_METHODREF,
+                            TAG_INTERFACE_METHODREF,
+                            TAG_NAME_AND_TYPE,
+                            TAG_DYNAMIC,
+                            TAG_INVOKE_DYNAMIC -> {
                         idx1[i] = (char) in.readUnsignedShort();
                         idx2[i] = (char) in.readUnsignedShort();
                     }

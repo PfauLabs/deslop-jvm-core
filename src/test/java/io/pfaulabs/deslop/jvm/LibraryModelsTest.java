@@ -1,6 +1,7 @@
 package io.pfaulabs.deslop.jvm;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.pfaulabs.deslop.jvm.model.ArtifactRule;
 import io.pfaulabs.deslop.jvm.model.FqMatcher;
@@ -30,11 +31,10 @@ final class LibraryModelsTest {
         var modelsDir = repoRoot.resolve("src/main/resources/io/pfaulabs/deslop/jvm/models");
         var diskPackNames = new TreeSet<String>();
         try (var stream = Files.list(modelsDir)) {
-            stream.filter(p -> p.getFileName().toString().endsWith(".toml"))
-                    .forEach(p -> {
-                        var fn = p.getFileName().toString();
-                        diskPackNames.add(fn.substring(0, fn.length() - ".toml".length()));
-                    });
+            stream.filter(p -> p.getFileName().toString().endsWith(".toml")).forEach(p -> {
+                var fn = p.getFileName().toString();
+                diskPackNames.add(fn.substring(0, fn.length() - ".toml".length()));
+            });
         }
         assertThat(diskPackNames).hasSize(42);
 
@@ -60,112 +60,148 @@ final class LibraryModelsTest {
         var models = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
 
         // Compose @Composable is inert, NOT a root; @Preview stays a root
-        assertThat(models.roots().entryAnnotations().matches("androidx.compose.runtime.Composable")).isFalse();
-        assertThat(models.roots().entryAnnotations().matches("androidx.compose.ui.tooling.preview.Preview")).isTrue();
-        assertThat(models.annotations().inertPackages().matches("androidx.compose.runtime.Composable")).isTrue();
+        assertThat(models.roots().entryAnnotations().matches("androidx.compose.runtime.Composable"))
+                .isFalse();
+        assertThat(models.roots().entryAnnotations().matches("androidx.compose.ui.tooling.preview.Preview"))
+                .isTrue();
+        assertThat(models.annotations().inertPackages().matches("androidx.compose.runtime.Composable"))
+                .isTrue();
 
         // Kora ConfigMapper
         assertThat(models.config().annotations()).contains("io.koraframework.config.common.annotation.ConfigMapper");
 
         // Jakarta EE lifecycle annotations
-        assertThat(models.annotations().lifecycleAnnotations().matches("jakarta.annotation.PostConstruct")).isTrue();
-        assertThat(models.annotations().lifecycleAnnotations().matches("javax.annotation.PostConstruct")).isTrue();
-        assertThat(models.annotations().lifecycleAnnotations().matches("jakarta.annotation.PreDestroy")).isTrue();
-        assertThat(models.annotations().lifecycleAnnotations().matches("javax.annotation.PreDestroy")).isTrue();
-        assertThat(models.annotations().lifecycleAnnotations().matches("jakarta.annotation.Resource")).isTrue();
-        assertThat(models.annotations().lifecycleAnnotations().matches("javax.annotation.Resource")).isTrue();
+        assertThat(models.annotations().lifecycleAnnotations().matches("jakarta.annotation.PostConstruct"))
+                .isTrue();
+        assertThat(models.annotations().lifecycleAnnotations().matches("javax.annotation.PostConstruct"))
+                .isTrue();
+        assertThat(models.annotations().lifecycleAnnotations().matches("jakarta.annotation.PreDestroy"))
+                .isTrue();
+        assertThat(models.annotations().lifecycleAnnotations().matches("javax.annotation.PreDestroy"))
+                .isTrue();
+        assertThat(models.annotations().lifecycleAnnotations().matches("jakarta.annotation.Resource"))
+                .isTrue();
+        assertThat(models.annotations().lifecycleAnnotations().matches("javax.annotation.Resource"))
+                .isTrue();
 
         // Kotlin stdlib
-        assertThat(models.roots().entryAnnotations().matches("kotlin.js.JsExport")).isTrue();
-        assertThat(models.roots().entryAnnotations().matches("kotlin.jvm.JvmStatic")).isTrue();
-        assertThat(models.roots().entryAnnotations().matches("kotlin.native.CName")).isTrue();
+        assertThat(models.roots().entryAnnotations().matches("kotlin.js.JsExport"))
+                .isTrue();
+        assertThat(models.roots().entryAnnotations().matches("kotlin.jvm.JvmStatic"))
+                .isTrue();
+        assertThat(models.roots().entryAnnotations().matches("kotlin.native.CName"))
+                .isTrue();
         assertThat(models.semanticModels().blockingCalls()).contains("kotlin.io.FilesKt#*", "kotlin.io.path.PathsKt#*");
-        assertThat(models.semanticModels().wallClocks()).contains(
-                "kotlin.time.Clock.System#now",
-                "kotlinx.datetime.Clock.System#now",
-                "kotlin.time.TimeSource.Monotonic#markNow",
-                "kotlin.time.TimeMark#elapsedNow",
-                "kotlin.system.TimingKt#measureTimeMillis",
-                "kotlin.system.TimingKt#measureNanoTime"
-        );
-        assertThat(models.annotations().inertPackages().matches("kotlin.Suppress")).isTrue();
-        assertThat(models.annotations().inertPackages().matches("kotlinx.coroutines.ExperimentalCoroutinesApi")).isTrue();
-        assertThat(models.annotations().inertPackages().matches("org.jetbrains.annotations.NotNull")).isTrue();
+        assertThat(models.semanticModels().wallClocks())
+                .contains(
+                        "kotlin.time.Clock.System#now",
+                        "kotlinx.datetime.Clock.System#now",
+                        "kotlin.time.TimeSource.Monotonic#markNow",
+                        "kotlin.time.TimeMark#elapsedNow",
+                        "kotlin.system.TimingKt#measureTimeMillis",
+                        "kotlin.system.TimingKt#measureNanoTime");
+        assertThat(models.annotations().inertPackages().matches("kotlin.Suppress"))
+                .isTrue();
+        assertThat(models.annotations().inertPackages().matches("kotlinx.coroutines.ExperimentalCoroutinesApi"))
+                .isTrue();
+        assertThat(models.annotations().inertPackages().matches("org.jetbrains.annotations.NotNull"))
+                .isTrue();
 
         // Kotlin coroutines
-        assertThat(models.semanticModels().blockingCalls()).contains(
-                "kotlinx.coroutines.BuildersKt#runBlocking",
-                "kotlinx.coroutines.BuildersKt__BuildersKt#runBlocking"
-        );
+        assertThat(models.semanticModels().blockingCalls())
+                .contains(
+                        "kotlinx.coroutines.BuildersKt#runBlocking",
+                        "kotlinx.coroutines.BuildersKt__BuildersKt#runBlocking");
         assertThat(models.semanticModels().sleepCalls()).contains("kotlinx.coroutines.DelayKt#delay");
         assertThat(models.semanticModels().blockingOffloadMethods()).contains("withContext", "runInterruptible");
         assertThat(models.semanticModels().blockingSchedulerMethods()).contains("flowOn");
         assertThat(models.semanticModels().blockingSchedulerTokens()).contains("Dispatchers.IO");
 
         // Kotlin serialization
-        assertThat(models.reflection().serializerTypeAnnotations().matches("kotlinx.serialization.Serializable")).isTrue();
-        assertThat(models.annotations().inertAnnotations().matches("kotlinx.serialization.ExperimentalSerializationApi"))
+        assertThat(models.reflection().serializerTypeAnnotations().matches("kotlinx.serialization.Serializable"))
+                .isTrue();
+        assertThat(models.annotations()
+                        .inertAnnotations()
+                        .matches("kotlinx.serialization.ExperimentalSerializationApi"))
                 .isTrue();
 
         // Koin
-        assertThat(models.roots().entryAnnotations().matches("org.koin.core.annotation.Module")).isTrue();
-        assertThat(models.roots().entryAnnotations().matches("org.koin.core.annotation.ComponentScan")).isTrue();
-        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.Single")).isTrue();
-        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.Factory")).isTrue();
-        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.Scoped")).isTrue();
-        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.KoinViewModel")).isTrue();
+        assertThat(models.roots().entryAnnotations().matches("org.koin.core.annotation.Module"))
+                .isTrue();
+        assertThat(models.roots().entryAnnotations().matches("org.koin.core.annotation.ComponentScan"))
+                .isTrue();
+        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.Single"))
+                .isTrue();
+        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.Factory"))
+                .isTrue();
+        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.Scoped"))
+                .isTrue();
+        assertThat(models.roots().instantiatedAnnotations().matches("org.koin.core.annotation.KoinViewModel"))
+                .isTrue();
 
         // Kotest + MockK
-        assertThat(models.roots().entrySupertypes().matches("io.kotest.core.spec.style.FunSpec")).isTrue();
-        assertThat(models.test().mockAnnotations()).contains(
-                "io.mockk.impl.annotations.MockK",
-                "io.mockk.impl.annotations.RelaxedMockK",
-                "io.mockk.impl.annotations.SpyK",
-                "com.ninjasquad.springmockk.MockkBean",
-                "com.ninjasquad.springmockk.SpykBean"
-        );
+        assertThat(models.roots().entrySupertypes().matches("io.kotest.core.spec.style.FunSpec"))
+                .isTrue();
+        assertThat(models.test().mockAnnotations())
+                .contains(
+                        "io.mockk.impl.annotations.MockK",
+                        "io.mockk.impl.annotations.RelaxedMockK",
+                        "io.mockk.impl.annotations.SpyK",
+                        "com.ninjasquad.springmockk.MockkBean",
+                        "com.ninjasquad.springmockk.SpykBean");
 
         // Clikt & Ktor
-        assertThat(models.roots().entrySupertypes().matches("com.github.ajalt.clikt.core.CliktCommand")).isTrue();
-        assertThat(models.roots().entrySupertypes().matches("com.github.ajalt.clikt.core.SuspendingCliktCommand")).isTrue();
-        assertThat(models.roots().entrySupertypes().matches("com.github.ajalt.clikt.core.CoreCliktCommand")).isTrue();
-        assertThat(models.roots().entrySupertypes().matches("io.ktor.server.application.Application")).isTrue();
+        assertThat(models.roots().entrySupertypes().matches("com.github.ajalt.clikt.core.CliktCommand"))
+                .isTrue();
+        assertThat(models.roots().entrySupertypes().matches("com.github.ajalt.clikt.core.SuspendingCliktCommand"))
+                .isTrue();
+        assertThat(models.roots().entrySupertypes().matches("com.github.ajalt.clikt.core.CoreCliktCommand"))
+                .isTrue();
+        assertThat(models.roots().entrySupertypes().matches("io.ktor.server.application.Application"))
+                .isTrue();
 
         // Spring, Resilience4j, Bukkit
-        assertThat(models.roots().memberRefAttributes().get("io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker"))
+        assertThat(models.roots()
+                        .memberRefAttributes()
+                        .get("io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker"))
                 .contains("fallbackMethod");
         assertThat(models.roots().exprRefAttributes().get("org.springframework.security.access.prepost.PreAuthorize"))
                 .contains("value");
-        assertThat(models.roots().entrySupertypes().matches("org.bukkit.plugin.java.JavaPlugin")).isTrue();
-        assertThat(models.roots().bindingAnnotations().matches("org.bukkit.event.EventHandler")).isTrue();
+        assertThat(models.roots().entrySupertypes().matches("org.bukkit.plugin.java.JavaPlugin"))
+                .isTrue();
+        assertThat(models.roots().bindingAnnotations().matches("org.bukkit.event.EventHandler"))
+                .isTrue();
     }
 
     @Test
     void hybridActivationMatchesArtifactsJarPrefixesAndFirebase() {
         var models = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
 
-        assertThat(models.hasReflectiveSerializer(List.of("org.slf4j:slf4j-api:2.0.12"), List.of("slf4j-api-2.0.12.jar")))
+        assertThat(models.hasReflectiveSerializer(
+                        List.of("org.slf4j:slf4j-api:2.0.12"), List.of("slf4j-api-2.0.12.jar")))
                 .isFalse();
         assertThat(models.hasDiContainer(List.of("org.slf4j:slf4j-api:2.0.12"), List.of("slf4j-api-2.0.12.jar")))
                 .isFalse();
 
         assertThat(models.hasReflectiveSerializer(
-                List.of("com.fasterxml.jackson.core:jackson-databind:2.17.1"), List.of())).isTrue();
-        assertThat(models.hasReflectiveSerializer(
-                List.of("org.springframework.data:spring-data-jpa:3.3.0"), List.of())).isTrue();
-        assertThat(models.hasReflectiveSerializer(
-                List.of("com.google.firebase:firebase-firestore:25.0.0"), List.of())).isTrue();
-        assertThat(models.hasReflectiveSerializer(
-                List.of(), List.of("firebase-database-21.0.0.jar"))).isTrue();
-        assertThat(models.hasDiContainer(
-                List.of("com.google.dagger:dagger:2.51"), List.of())).isTrue();
+                        List.of("com.fasterxml.jackson.core:jackson-databind:2.17.1"), List.of()))
+                .isTrue();
+        assertThat(models.hasReflectiveSerializer(List.of("org.springframework.data:spring-data-jpa:3.3.0"), List.of()))
+                .isTrue();
+        assertThat(models.hasReflectiveSerializer(List.of("com.google.firebase:firebase-firestore:25.0.0"), List.of()))
+                .isTrue();
+        assertThat(models.hasReflectiveSerializer(List.of(), List.of("firebase-database-21.0.0.jar")))
+                .isTrue();
+        assertThat(models.hasDiContainer(List.of("com.google.dagger:dagger:2.51"), List.of()))
+                .isTrue();
 
         var rule = new ArtifactRule(Set.of("com.example:*", "org.foo:bar"), Set.of("MyLib-"), false);
         assertThat(rule.matches(List.of("com.example:anything:1.0"), List.of())).isTrue();
         assertThat(rule.matches(List.of("org.foo:bar"), List.of())).isTrue();
         assertThat(rule.matches(List.of("org.foo:baz:1.0"), List.of())).isFalse();
         assertThat(rule.matches(List.of(), List.of("mylib-2.0.jar"))).isTrue();
-        assertThat(new ArtifactRule(Set.of(), Set.of(), true).matches(null, null)).isTrue();
+        assertThat(new ArtifactRule(Set.of(), Set.of(), true).matches(null, null))
+                .isTrue();
     }
 
     @Test
@@ -189,8 +225,7 @@ final class LibraryModelsTest {
                 List.of("config/models/*.toml"),
                 Map.of("reflection", Map.of("payload_param_annotations", List.of("demo.InlinePayload"))),
                 Map.of("reflection.reflective_serializer", true),
-                MetaAnnotationMode.PROJECT
-        );
+                MetaAnnotationMode.PROJECT);
 
         assertThat(models.activePackNames()).doesNotContain("feign", "hibernate");
         assertThat(models.reflection().payloadParamAnnotations())
@@ -199,7 +234,8 @@ final class LibraryModelsTest {
         assertThat(models.roots().entrySupertypes().matches("demo.CustomSpi")).isTrue();
         // Legacy [test] member_ref_annotations folds into roots.memberRefAttributes
         assertThat(models.roots().memberRefAttributes().get("demo.LegacyRef")).containsExactly("target");
-        assertThat(models.annotations().inertAnnotations().matches("demo.InertMarker")).isTrue();
+        assertThat(models.annotations().inertAnnotations().matches("demo.InertMarker"))
+                .isTrue();
         assertThat(models.metaAnnotationMode()).isEqualTo(MetaAnnotationMode.PROJECT);
         // Inline unscoped reflective_serializer activates even with empty unit artifacts
         assertThat(models.hasReflectiveSerializer(List.of(), List.of())).isTrue();
@@ -215,9 +251,8 @@ final class LibraryModelsTest {
                 .isInstanceOf(ModelException.class)
                 .hasMessageContaining("cannot read model file");
 
-        assertThatThrownBy(() -> LibraryModels.load(
-                null, null, null,
-                Map.of("bogus", Map.of("k", List.of("v"))), null, null))
+        assertThatThrownBy(() ->
+                        LibraryModels.load(null, null, null, Map.of("bogus", Map.of("k", List.of("v"))), null, null))
                 .isInstanceOf(ModelException.class)
                 .hasMessageContaining("unknown model section");
 
@@ -232,8 +267,10 @@ final class LibraryModelsTest {
         assertThat(LibraryModels.isKnownModelSection("reflection")).isTrue();
         assertThat(LibraryModels.isKnownModelSection(null)).isFalse();
         assertThat(LibraryModels.isKnownModelSection("nonexistent")).isFalse();
-        assertThat(LibraryModels.isKnownListKey("annotations", "inert_packages")).isTrue();
-        assertThat(LibraryModels.isKnownBoolKey("reflection", "reflective_serializer")).isTrue();
+        assertThat(LibraryModels.isKnownListKey("annotations", "inert_packages"))
+                .isTrue();
+        assertThat(LibraryModels.isKnownBoolKey("reflection", "reflective_serializer"))
+                .isTrue();
         assertThat(LibraryModels.isKnownBoolKey("reflection", "nope")).isFalse();
     }
 
@@ -254,8 +291,7 @@ final class LibraryModelsTest {
                 .isInstanceOf(UnsupportedOperationException.class);
 
         var semanticWithCopy = new SemanticModels(
-                mutableSet, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of()
-        );
+                mutableSet, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
         assertThat(semanticWithCopy.blockingCalls()).containsExactly("demo.A", "demo.Mutated");
 
         // Absolute glob resolves cleanly; root-only glob fails fast
@@ -265,10 +301,10 @@ final class LibraryModelsTest {
                 [roots]
                 entry_supertypes = ["demo.AbsGlobSpi"]
                 """);
-        var fromAbsGlob = LibraryModels.load(
-                null, null, List.of(absDir.toAbsolutePath() + "/*.toml"), null, null, null
-        );
-        assertThat(fromAbsGlob.roots().entrySupertypes().matches("demo.AbsGlobSpi")).isTrue();
+        var fromAbsGlob =
+                LibraryModels.load(null, null, List.of(absDir.toAbsolutePath() + "/*.toml"), null, null, null);
+        assertThat(fromAbsGlob.roots().entrySupertypes().matches("demo.AbsGlobSpi"))
+                .isTrue();
 
         assertThatThrownBy(() -> LibraryModels.load(null, null, List.of("/*.toml"), null, null, null))
                 .isInstanceOf(ModelException.class)
@@ -280,9 +316,12 @@ final class LibraryModelsTest {
         var emptyPrefixRule = new ArtifactRule(Set.of("", "com.example:*"), Set.of(""), false);
         assertThat(emptyPrefixRule.artifacts()).containsExactly("com.example:*");
         assertThat(emptyPrefixRule.jarPrefixes()).isEmpty();
-        assertThat(emptyPrefixRule.matches(List.of(), List.of("anything-1.0.jar"))).isFalse();
-        assertThat(emptyPrefixRule.matches(List.of("com.example:lib:1.0"), List.of())).isTrue();
-        assertThat(emptyPrefixRule.matches(List.of("com.example.sub:lib:1.0"), List.of())).isFalse();
+        assertThat(emptyPrefixRule.matches(List.of(), List.of("anything-1.0.jar")))
+                .isFalse();
+        assertThat(emptyPrefixRule.matches(List.of("com.example:lib:1.0"), List.of()))
+                .isTrue();
+        assertThat(emptyPrefixRule.matches(List.of("com.example.sub:lib:1.0"), List.of()))
+                .isFalse();
         assertThat(emptyPrefixRule.matches(List.of("no-colon"), List.of())).isFalse();
     }
 
@@ -290,9 +329,21 @@ final class LibraryModelsTest {
     void semanticModelsFingerprintIsDeterministicAndSensitiveToChanges() {
         var s1 = new LinkedHashSet<>(List.of("b#two", "a#one"));
         var s2 = new LinkedHashSet<>(List.of("a#one", "b#two"));
-        var m1 = new SemanticModels(s1, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
-        var m2 = new SemanticModels(s2, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
-        var m3 = new SemanticModels(Set.of("a#one"), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
+        var m1 = new SemanticModels(
+                s1, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
+        var m2 = new SemanticModels(
+                s2, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
+        var m3 = new SemanticModels(
+                Set.of("a#one"),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                Set.of());
 
         assertThat(m1.fingerprint()).hasSize(64).isEqualTo(m2.fingerprint());
         assertThat(m1.fingerprint()).isNotEqualTo(m3.fingerprint());
@@ -326,10 +377,14 @@ final class LibraryModelsTest {
                 ]
                 """, "sample.toml");
         assertThat(entries).hasSize(3);
-        assertThat(TomlReader.parseBool(entries.get(0).rawValue(), "sample.toml", entries.get(0).line())).isTrue();
-        assertThat(TomlReader.parseString(entries.get(1).rawValue(), "sample.toml", entries.get(1).line()))
+        assertThat(TomlReader.parseBool(
+                        entries.get(0).rawValue(), "sample.toml", entries.get(0).line()))
+                .isTrue();
+        assertThat(TomlReader.parseString(
+                        entries.get(1).rawValue(), "sample.toml", entries.get(1).line()))
                 .isEqualTo("hello A # not a comment");
-        assertThat(TomlReader.parseStringList(entries.get(2).rawValue(), "sample.toml", entries.get(2).line()))
+        assertThat(TomlReader.parseStringList(
+                        entries.get(2).rawValue(), "sample.toml", entries.get(2).line()))
                 .containsExactly("one", "two#keep");
         assertThat(TomlReader.stripComment("a = \"x#y\" # z")).isEqualTo("a = \"x#y\" ");
 

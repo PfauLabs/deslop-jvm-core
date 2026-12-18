@@ -13,6 +13,7 @@
 5. **Reproducible archives:** Preserve `isPreserveFileTimestamps = false`, `isReproducibleFileOrder = true`, and `exclude("**/.DS_Store")` on `ProcessResources`.
 6. **Tool-neutral public API:** Never introduce dependencies on `javac` (`com.sun.source.*`, `javax.tools.*`, `javax.lang.model.*`), Kotlin Analysis API, or Gradle APIs.
 7. **Declarative model packs:** Every `.toml` file under `src/main/resources/io/pfaulabs/deslop/jvm/models/` must declare `[library]` with `name`, contain at least one rule, and validate cleanly in `LibraryModelsTest`. `generateModelIndex` automatically builds `models/index.txt`.
+8. **Code style:** Formatting is enforced by Spotless (`palantir-java-format`, 4 spaces, no wildcard imports) during `./gradlew check` — run `./gradlew spotlessApply` to auto-format.
 
 ## Verification
 

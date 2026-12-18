@@ -1,6 +1,6 @@
 package io.pfaulabs.deslop.jvm;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.pfaulabs.deslop.jvm.scan.ExternalResourceScanner;
 import io.pfaulabs.deslop.jvm.scan.GraphqlSchemaScanner;
@@ -77,27 +77,25 @@ final class ExternalResourceScannerTest {
 
         var result = ExternalResourceScanner.scan(List.of(resDir), List.of(otherSrcDir));
 
-        assertThat(result.serviceProviders()).contains(
-                "com.example.Spi",
-                "com.example.impl.DefaultSpi",
-                "com.example.impl.Outer.InnerSpi",
-                "com.example.boot.StartupListener",
-                "com.example.auto.MyAutoConfiguration",
-                "com.example.aot.CustomHintsRegistrar"
-        );
-        assertThat(result.resourceFqNames()).contains(
-                "com.example.impl.DefaultSpi",
-                "com.example.impl.Outer.InnerSpi",
-                "com.example.boot.StartupListener",
-                "com.example.auto.MyAutoConfiguration",
-                "com.example.aot.CustomHintsRegistrar",
-                "demo.DemoPlugin",
-                "demo.DemoBootstrapper",
-                "com.example.Reflected.Nested"
-        ).doesNotContain(
-                "com.example.CommentedOut",
-                "com.example.BlockCommented"
-        );
+        assertThat(result.serviceProviders())
+                .contains(
+                        "com.example.Spi",
+                        "com.example.impl.DefaultSpi",
+                        "com.example.impl.Outer.InnerSpi",
+                        "com.example.boot.StartupListener",
+                        "com.example.auto.MyAutoConfiguration",
+                        "com.example.aot.CustomHintsRegistrar");
+        assertThat(result.resourceFqNames())
+                .contains(
+                        "com.example.impl.DefaultSpi",
+                        "com.example.impl.Outer.InnerSpi",
+                        "com.example.boot.StartupListener",
+                        "com.example.auto.MyAutoConfiguration",
+                        "com.example.aot.CustomHintsRegistrar",
+                        "demo.DemoPlugin",
+                        "demo.DemoBootstrapper",
+                        "com.example.Reflected.Nested")
+                .doesNotContain("com.example.CommentedOut", "com.example.BlockCommented");
         assertThat(result.graphqlTypeFields().get("User")).containsExactly("displayName", "id");
         assertThat(result.graphqlTypeFields().get("Query")).containsExactly("userById");
         assertThat(result.graphqlTypeFields().get("CreateUserInput")).containsExactly("email");
@@ -154,23 +152,20 @@ final class ExternalResourceScannerTest {
                 """);
 
         var javaResult = ExternalResourceScanner.scan(
-                List.of(), List.of(root.resolve("src/main/java")), ExternalResourceScanner.JAVA_SIBLING_EXTENSIONS
-        );
+                List.of(), List.of(root.resolve("src/main/java")), ExternalResourceScanner.JAVA_SIBLING_EXTENSIONS);
         assertThat(javaResult.otherLangIdentifiers())
                 .contains("kotlinEntry", "liveFromKotlin")
                 .doesNotContain("Leftover", "deadMethod");
 
         var kotlinResult = ExternalResourceScanner.scan(
-                List.of(), List.of(root.resolve("src/main/java")), ExternalResourceScanner.KOTLIN_SIBLING_EXTENSIONS
-        );
+                List.of(), List.of(root.resolve("src/main/java")), ExternalResourceScanner.KOTLIN_SIBLING_EXTENSIONS);
         assertThat(kotlinResult.otherLangIdentifiers())
                 .contains("Leftover", "deadMethod")
                 .doesNotContain("kotlinEntry", "liveFromKotlin");
 
         // Uppercase extensions passed by callers are normalized once in scan()
-        var upperExtResult = ExternalResourceScanner.scan(
-                List.of(), List.of(root.resolve("src/main/java")), Set.of(".KT")
-        );
+        var upperExtResult =
+                ExternalResourceScanner.scan(List.of(), List.of(root.resolve("src/main/java")), Set.of(".KT"));
         assertThat(upperExtResult.otherLangIdentifiers())
                 .contains("kotlinEntry", "liveFromKotlin")
                 .doesNotContain("Leftover");

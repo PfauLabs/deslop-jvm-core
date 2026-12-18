@@ -54,8 +54,7 @@ public final class LibraryModels {
             FqMatcher entrySupertypes,
             Map<String, Set<String>> memberRefAttributes,
             Map<String, Set<String>> exprRefAttributes,
-            List<ArtifactRule> diContainerRules
-    ) {
+            List<ArtifactRule> diContainerRules) {
         /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
         public Roots {
             entryAnnotations = entryAnnotations != null ? entryAnnotations : FqMatcher.EMPTY;
@@ -64,8 +63,8 @@ public final class LibraryModels {
             entrySupertypes = entrySupertypes != null ? entrySupertypes : FqMatcher.EMPTY;
             memberRefAttributes = FrozenCollections.nestedSortedSetMap(memberRefAttributes);
             exprRefAttributes = FrozenCollections.nestedSortedSetMap(exprRefAttributes);
-            diContainerRules = diContainerRules == null || diContainerRules.isEmpty()
-                    ? List.of() : List.copyOf(diContainerRules);
+            diContainerRules =
+                    diContainerRules == null || diContainerRules.isEmpty() ? List.of() : List.copyOf(diContainerRules);
         }
     }
 
@@ -83,8 +82,7 @@ public final class LibraryModels {
             Set<String> instantiatedSupertypes,
             FqMatcher serializerTypeAnnotations,
             FqMatcher proxyTypeAnnotations,
-            List<ArtifactRule> reflectiveSerializerRules
-    ) {
+            List<ArtifactRule> reflectiveSerializerRules) {
         /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
         public Reflection {
             payloadParamAnnotations = FrozenCollections.sortedSet(payloadParamAnnotations);
@@ -92,7 +90,8 @@ public final class LibraryModels {
             serializerTypeAnnotations = serializerTypeAnnotations != null ? serializerTypeAnnotations : FqMatcher.EMPTY;
             proxyTypeAnnotations = proxyTypeAnnotations != null ? proxyTypeAnnotations : FqMatcher.EMPTY;
             reflectiveSerializerRules = reflectiveSerializerRules == null || reflectiveSerializerRules.isEmpty()
-                    ? List.of() : List.copyOf(reflectiveSerializerRules);
+                    ? List.of()
+                    : List.copyOf(reflectiveSerializerRules);
         }
     }
 
@@ -108,8 +107,7 @@ public final class LibraryModels {
             Set<String> annotations,
             Set<String> fieldAnnotations,
             Set<String> namedComponentAnnotations,
-            Set<String> propertyRefAnnotations
-    ) {
+            Set<String> propertyRefAnnotations) {
         /** Canonical constructor normalizing sets to deterministic unmodifiable sorted sets. */
         public ConfigSection {
             annotations = FrozenCollections.sortedSet(annotations);
@@ -131,8 +129,7 @@ public final class LibraryModels {
             Set<String> entityAnnotations,
             Set<String> beanAnnotations,
             Set<String> fieldDiAnnotations,
-            FqMatcher resourceTypes
-    ) {
+            FqMatcher resourceTypes) {
         /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
         public Boilerplate {
             entityAnnotations = FrozenCollections.sortedSet(entityAnnotations);
@@ -162,10 +159,7 @@ public final class LibraryModels {
      * @param lifecycleAnnotations lifecycle callback/injection annotations (e.g. {@code @PostConstruct})
      */
     public record AnnotationsSection(
-            FqMatcher inertPackages,
-            FqMatcher inertAnnotations,
-            FqMatcher lifecycleAnnotations
-    ) {
+            FqMatcher inertPackages, FqMatcher inertAnnotations, FqMatcher lifecycleAnnotations) {
         /** Canonical constructor defaulting null matchers to {@link FqMatcher#EMPTY}. */
         public AnnotationsSection {
             inertPackages = inertPackages != null ? inertPackages : FqMatcher.EMPTY;
@@ -193,8 +187,7 @@ public final class LibraryModels {
             AnnotationsSection annotations,
             SemanticModels semanticModels,
             MetaAnnotationMode metaAnnotationMode,
-            Set<String> activePackNames
-    ) {
+            Set<String> activePackNames) {
         this.roots = roots;
         this.reflection = reflection;
         this.config = config;
@@ -215,9 +208,7 @@ public final class LibraryModels {
      * @return {@code true} when a reflective serializer is active for the unit
      */
     public boolean hasReflectiveSerializer(
-            @Nullable Collection<String> externalArtifacts,
-            @Nullable Collection<String> classpathJarNames
-    ) {
+            @Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         return matchesAny(reflection.reflectiveSerializerRules(), externalArtifacts, classpathJarNames);
     }
 
@@ -230,9 +221,7 @@ public final class LibraryModels {
      * @return {@code true} when a DI container rule is active for the unit
      */
     public boolean hasDiContainer(
-            @Nullable Collection<String> externalArtifacts,
-            @Nullable Collection<String> classpathJarNames
-    ) {
+            @Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         return matchesAny(roots.diContainerRules(), externalArtifacts, classpathJarNames);
     }
 
@@ -242,7 +231,8 @@ public final class LibraryModels {
      * @return sorted set of built-in pack names
      */
     public static Set<String> builtinPackNames() {
-        return Collections.unmodifiableSet(new TreeSet<>(ModelPackLoader.loadBuiltinPacks().keySet()));
+        return Collections.unmodifiableSet(
+                new TreeSet<>(ModelPackLoader.loadBuiltinPacks().keySet()));
     }
 
     /**
@@ -261,8 +251,8 @@ public final class LibraryModels {
         for (var raw : disableModels) {
             var norm = ModelPackLoader.normalizePackName(raw);
             if (!builtins.containsKey(norm)) {
-                throw new ModelException(source + ": unknown model pack `" + raw
-                        + "` in disable_models; known packs: " + String.join(", ", builtins.keySet()));
+                throw new ModelException(source + ": unknown model pack `" + raw + "` in disable_models; known packs: "
+                        + String.join(", ", builtins.keySet()));
             }
             disabled.add(norm);
         }
@@ -288,8 +278,7 @@ public final class LibraryModels {
             @Nullable List<String> modelFiles,
             @Nullable Map<String, Map<String, List<String>>> inlineModels,
             @Nullable Map<String, Boolean> inlineModelFlags,
-            @Nullable MetaAnnotationMode mode
-    ) {
+            @Nullable MetaAnnotationMode mode) {
         var resolvedMode = mode != null ? mode : MetaAnnotationMode.ALL;
         var builtins = ModelPackLoader.loadBuiltinPacks();
         var disabled = resolveDisabledPacks(disabledPacks, "configuration");
@@ -360,8 +349,7 @@ public final class LibraryModels {
     private static boolean matchesAny(
             List<ArtifactRule> rules,
             @Nullable Collection<String> externalArtifacts,
-            @Nullable Collection<String> classpathJarNames
-    ) {
+            @Nullable Collection<String> classpathJarNames) {
         for (var rule : rules) {
             if (rule.matches(externalArtifacts, classpathJarNames)) {
                 return true;
@@ -389,8 +377,7 @@ public final class LibraryModels {
         void merge(
                 @Nullable Map<String, ? extends Map<String, ? extends Collection<String>>> srcLists,
                 @Nullable Map<String, Boolean> srcFlags,
-                @Nullable ArtifactRule flagRule
-        ) {
+                @Nullable ArtifactRule flagRule) {
             if (srcLists != null) {
                 for (var sec : srcLists.entrySet()) {
                     if (sec.getKey() == null || sec.getValue() == null) {
@@ -439,33 +426,28 @@ public final class LibraryModels {
                     FqMatcher.compile(get("roots", "entry_supertypes")),
                     compileAttrSpecs(memberRefSpecs),
                     compileAttrSpecs(get("roots", "expr_ref_attributes")),
-                    diContainerRules
-            );
+                    diContainerRules);
             var reflection = new Reflection(
                     get("reflection", "payload_param_annotations"),
                     get("reflection", "instantiated_supertypes"),
                     FqMatcher.compile(get("reflection", "serializer_type_annotations")),
                     FqMatcher.compile(get("reflection", "proxy_type_annotations")),
-                    reflectiveSerializerRules
-            );
+                    reflectiveSerializerRules);
             var config = new ConfigSection(
                     get("config", "annotations"),
                     get("config", "field_annotations"),
                     get("config", "named_component_annotations"),
-                    get("config", "property_ref_annotations")
-            );
+                    get("config", "property_ref_annotations"));
             var boilerplate = new Boilerplate(
                     get("boilerplate", "entity_annotations"),
                     get("boilerplate", "bean_annotations"),
                     get("boilerplate", "field_di_annotations"),
-                    FqMatcher.compile(get("boilerplate", "resource_types"))
-            );
+                    FqMatcher.compile(get("boilerplate", "resource_types")));
             var test = new TestSection(get("test", "mock_annotations"));
             var annotations = new AnnotationsSection(
                     FqMatcher.compile(get("annotations", "inert_packages")),
                     FqMatcher.compile(get("annotations", "inert_annotations")),
-                    FqMatcher.compile(get("annotations", "lifecycle_annotations"))
-            );
+                    FqMatcher.compile(get("annotations", "lifecycle_annotations")));
             var semantic = new SemanticModels(
                     get("async", "blocking_calls"),
                     get("async", "non_blocking_calls"),
@@ -476,9 +458,9 @@ public final class LibraryModels {
                     get("async", "scheduler_methods"),
                     get("async", "blocking_schedulers"),
                     get("time_in_test", "clocks"),
-                    get("time_in_test", "sleep")
-            );
-            return new LibraryModels(roots, reflection, config, boilerplate, test, annotations, semantic, mode, activePacks);
+                    get("time_in_test", "sleep"));
+            return new LibraryModels(
+                    roots, reflection, config, boilerplate, test, annotations, semantic, mode, activePacks);
         }
 
         private static Map<String, Set<String>> compileAttrSpecs(Set<String> specs) {

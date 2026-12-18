@@ -15,35 +15,42 @@ final class ModelSchema {
     static final String DI_CONTAINER = "roots.di_container";
 
     private static final Map<String, Set<String>> KNOWN_LIST_KEYS = Map.of(
-            "roots", Set.of(
-                    "entry_annotations", "instantiated_annotations", "binding_annotations",
-                    "entry_supertypes", "member_ref_attributes", "expr_ref_attributes"
-            ),
-            "reflection", Set.of(
-                    "payload_param_annotations", "instantiated_supertypes",
-                    "serializer_type_annotations", "proxy_type_annotations"
-            ),
-            "config", Set.of(
-                    "annotations", "field_annotations", "named_component_annotations",
-                    "property_ref_annotations"
-            ),
-            "boilerplate", Set.of(
-                    "entity_annotations", "bean_annotations", "field_di_annotations", "resource_types"
-            ),
-            "async", Set.of(
-                    "blocking_calls", "non_blocking_calls", "reactive_types",
-                    "async_callback_owners", "async_handler_supertypes",
-                    "offload_methods", "scheduler_methods", "blocking_schedulers"
-            ),
+            "roots",
+                    Set.of(
+                            "entry_annotations",
+                            "instantiated_annotations",
+                            "binding_annotations",
+                            "entry_supertypes",
+                            "member_ref_attributes",
+                            "expr_ref_attributes"),
+            "reflection",
+                    Set.of(
+                            "payload_param_annotations", "instantiated_supertypes",
+                            "serializer_type_annotations", "proxy_type_annotations"),
+            "config",
+                    Set.of(
+                            "annotations",
+                            "field_annotations",
+                            "named_component_annotations",
+                            "property_ref_annotations"),
+            "boilerplate", Set.of("entity_annotations", "bean_annotations", "field_di_annotations", "resource_types"),
+            "async",
+                    Set.of(
+                            "blocking_calls",
+                            "non_blocking_calls",
+                            "reactive_types",
+                            "async_callback_owners",
+                            "async_handler_supertypes",
+                            "offload_methods",
+                            "scheduler_methods",
+                            "blocking_schedulers"),
             "time_in_test", Set.of("clocks", "sleep"),
             "test", Set.of("mock_annotations", "member_ref_annotations"),
-            "annotations", Set.of("inert_packages", "inert_annotations", "lifecycle_annotations")
-    );
+            "annotations", Set.of("inert_packages", "inert_annotations", "lifecycle_annotations"));
 
     private static final Map<String, Set<String>> KNOWN_BOOL_KEYS = Map.of(
             "roots", Set.of("di_container"),
-            "reflection", Set.of("reflective_serializer")
-    );
+            "reflection", Set.of("reflective_serializer"));
 
     static boolean isKnownModelSection(@Nullable String section) {
         return section != null && (KNOWN_LIST_KEYS.containsKey(section) || KNOWN_BOOL_KEYS.containsKey(section));
@@ -60,9 +67,7 @@ final class ModelSchema {
     }
 
     static void validateInlineModels(
-            @Nullable Map<String, Map<String, List<String>>> inlineModels,
-            @Nullable Map<String, Boolean> inlineFlags
-    ) {
+            @Nullable Map<String, Map<String, List<String>>> inlineModels, @Nullable Map<String, Boolean> inlineFlags) {
         if (inlineModels != null) {
             for (var sec : inlineModels.entrySet()) {
                 var section = sec.getKey();
