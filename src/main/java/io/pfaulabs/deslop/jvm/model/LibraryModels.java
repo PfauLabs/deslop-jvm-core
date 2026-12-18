@@ -15,6 +15,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Declarative JVM library and framework models loaded from built-in {@code models/*.toml} presets,
@@ -214,8 +215,8 @@ public final class LibraryModels {
      * @return {@code true} when a reflective serializer is active for the unit
      */
     public boolean hasReflectiveSerializer(
-            Collection<String> externalArtifacts,
-            Collection<String> classpathJarNames
+            @Nullable Collection<String> externalArtifacts,
+            @Nullable Collection<String> classpathJarNames
     ) {
         return matchesAny(reflection.reflectiveSerializerRules(), externalArtifacts, classpathJarNames);
     }
@@ -229,8 +230,8 @@ public final class LibraryModels {
      * @return {@code true} when a DI container rule is active for the unit
      */
     public boolean hasDiContainer(
-            Collection<String> externalArtifacts,
-            Collection<String> classpathJarNames
+            @Nullable Collection<String> externalArtifacts,
+            @Nullable Collection<String> classpathJarNames
     ) {
         return matchesAny(roots.diContainerRules(), externalArtifacts, classpathJarNames);
     }
@@ -251,7 +252,7 @@ public final class LibraryModels {
      * @param source source label for error messages
      * @return sorted unmodifiable set of normalized disabled pack names
      */
-    public static Set<String> resolveDisabledPacks(Collection<String> disableModels, String source) {
+    public static Set<String> resolveDisabledPacks(@Nullable Collection<String> disableModels, String source) {
         if (disableModels == null || disableModels.isEmpty()) {
             return Set.of();
         }
@@ -282,12 +283,12 @@ public final class LibraryModels {
      * @return immutable compiled {@link LibraryModels}
      */
     public static LibraryModels load(
-            Path projectRoot,
-            Set<String> disabledPacks,
-            List<String> modelFiles,
-            Map<String, Map<String, List<String>>> inlineModels,
-            Map<String, Boolean> inlineModelFlags,
-            MetaAnnotationMode mode
+            @Nullable Path projectRoot,
+            @Nullable Set<String> disabledPacks,
+            @Nullable List<String> modelFiles,
+            @Nullable Map<String, Map<String, List<String>>> inlineModels,
+            @Nullable Map<String, Boolean> inlineModelFlags,
+            @Nullable MetaAnnotationMode mode
     ) {
         var resolvedMode = mode != null ? mode : MetaAnnotationMode.ALL;
         var builtins = ModelPackLoader.loadBuiltinPacks();
@@ -330,7 +331,7 @@ public final class LibraryModels {
      * @param section TOML section name
      * @return {@code true} if valid
      */
-    public static boolean isKnownModelSection(String section) {
+    public static boolean isKnownModelSection(@Nullable String section) {
         return ModelSchema.isKnownModelSection(section);
     }
 
@@ -341,7 +342,7 @@ public final class LibraryModels {
      * @param key TOML key name
      * @return {@code true} if valid boolean key
      */
-    public static boolean isKnownBoolKey(String section, String key) {
+    public static boolean isKnownBoolKey(@Nullable String section, @Nullable String key) {
         return ModelSchema.isKnownBoolKey(section, key);
     }
 
@@ -352,14 +353,14 @@ public final class LibraryModels {
      * @param key TOML key name
      * @return {@code true} if valid list key
      */
-    public static boolean isKnownListKey(String section, String key) {
+    public static boolean isKnownListKey(@Nullable String section, @Nullable String key) {
         return ModelSchema.isKnownListKey(section, key);
     }
 
     private static boolean matchesAny(
             List<ArtifactRule> rules,
-            Collection<String> externalArtifacts,
-            Collection<String> classpathJarNames
+            @Nullable Collection<String> externalArtifacts,
+            @Nullable Collection<String> classpathJarNames
     ) {
         for (var rule : rules) {
             if (rule.matches(externalArtifacts, classpathJarNames)) {
@@ -386,9 +387,9 @@ public final class LibraryModels {
         }
 
         void merge(
-                Map<String, ? extends Map<String, ? extends Collection<String>>> srcLists,
-                Map<String, Boolean> srcFlags,
-                ArtifactRule flagRule
+                @Nullable Map<String, ? extends Map<String, ? extends Collection<String>>> srcLists,
+                @Nullable Map<String, Boolean> srcFlags,
+                @Nullable ArtifactRule flagRule
         ) {
             if (srcLists != null) {
                 for (var sec : srcLists.entrySet()) {
@@ -494,7 +495,7 @@ public final class LibraryModels {
                     map.computeIfAbsent(spec.trim(), k -> new TreeSet<>()).add("*");
                 }
             }
-            return map;
+            return Collections.unmodifiableMap(map);
         }
     }
 }

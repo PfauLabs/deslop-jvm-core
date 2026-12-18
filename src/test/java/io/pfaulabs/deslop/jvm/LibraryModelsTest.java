@@ -247,17 +247,16 @@ final class LibraryModelsTest {
 
         var mutableSet = new LinkedHashSet<String>();
         mutableSet.add("demo.A");
-        mutableSet.add(null);
         var testSection = new LibraryModels.TestSection(mutableSet);
         mutableSet.add("demo.Mutated");
         assertThat(testSection.mockAnnotations()).containsExactly("demo.A");
         assertThatThrownBy(() -> testSection.mockAnnotations().add("demo.X"))
                 .isInstanceOf(UnsupportedOperationException.class);
 
-        var semanticWithNull = new SemanticModels(
-                mutableSet, null, null, null, null, null, null, null, null, null
+        var semanticWithCopy = new SemanticModels(
+                mutableSet, Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of()
         );
-        assertThat(semanticWithNull.blockingCalls()).containsExactly("demo.A", "demo.Mutated");
+        assertThat(semanticWithCopy.blockingCalls()).containsExactly("demo.A", "demo.Mutated");
 
         // Absolute glob resolves cleanly; root-only glob fails fast
         var absDir = tempDir.resolve("abs-models");

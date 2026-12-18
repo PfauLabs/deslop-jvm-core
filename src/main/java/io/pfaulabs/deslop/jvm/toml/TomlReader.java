@@ -3,6 +3,7 @@ package io.pfaulabs.deslop.jvm.toml;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Dependency-free strict subset TOML reader shared by configuration files and declarative library
@@ -81,7 +82,7 @@ public final class TomlReader {
      * @param line 1-based line number for error reporting
      * @return parsed boolean value
      */
-    public static boolean parseBool(String val, String source, int line) {
+    public static boolean parseBool(@Nullable String val, String source, int line) {
         if ("true".equals(val)) {
             return true;
         }
@@ -99,7 +100,7 @@ public final class TomlReader {
      * @param line 1-based line number for error reporting
      * @return unescaped string value
      */
-    public static String parseString(String val, String source, int line) {
+    public static String parseString(@Nullable String val, String source, int line) {
         if (val == null || val.isEmpty()) {
             throw new TomlParseException(source, line, "expected string, got `" + val + "`");
         }
@@ -123,7 +124,7 @@ public final class TomlReader {
      * @param line 1-based line number for error reporting
      * @return immutable list of parsed strings
      */
-    public static List<String> parseStringList(String val, String source, int line) {
+    public static List<String> parseStringList(@Nullable String val, String source, int line) {
         if (val == null || !val.startsWith("[") || !val.endsWith("]")) {
             throw new TomlParseException(source, line, "expected array of strings, got `" + val + "`");
         }

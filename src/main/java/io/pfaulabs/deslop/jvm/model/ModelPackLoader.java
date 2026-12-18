@@ -21,6 +21,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.PatternSyntaxException;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Loads built-in {@code models/*.toml} packs, resolves user-supplied model file specs/globs, and
@@ -32,10 +33,10 @@ final class ModelPackLoader {
     private static final String INDEX_RESOURCE = MODELS_RESOURCE_PREFIX + "index.txt";
     private static final Set<String> SKIPPED_WALK_DIRS = Set.of(".git", "build", ".gradle", "node_modules");
 
-    private static volatile Map<String, ParsedPack> cachedBuiltinPacks;
+    private static volatile @Nullable Map<String, ParsedPack> cachedBuiltinPacks;
 
     record ParsedPack(
-            String name,
+            @Nullable String name,
             Set<String> artifacts,
             Set<String> jarPrefixes,
             Map<String, Map<String, Set<String>>> lists,
@@ -53,7 +54,7 @@ final class ModelPackLoader {
         }
     }
 
-    static String normalizePackName(String raw) {
+    static String normalizePackName(@Nullable String raw) {
         if (raw == null) {
             return "";
         }
@@ -101,7 +102,7 @@ final class ModelPackLoader {
         }
     }
 
-    static List<Path> resolveModelFiles(Path projectRoot, String spec) {
+    static List<Path> resolveModelFiles(@Nullable Path projectRoot, String spec) {
         if (spec == null || spec.isBlank()) {
             throw new ModelException("empty path in models.files");
         }
@@ -194,7 +195,7 @@ final class ModelPackLoader {
         if (matches.isEmpty()) {
             throw new ModelException("model file pattern `" + spec + "` matched no files under " + root);
         }
-        return matches;
+        return List.copyOf(matches);
     }
 
     static ParsedPack parseModelFile(String text, String source) {

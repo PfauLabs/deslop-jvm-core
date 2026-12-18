@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Zero-dependency scanner for compiled sibling JVM bytecode directories (Kotlin, Java, Groovy,
@@ -62,7 +63,7 @@ public final class BytecodeRefScanner {
      * @param classDirs directories containing compiled {@code .class} files (may be {@code null} or empty)
      * @return immutable deterministic {@link ScanResult}
      */
-    public static ScanResult scanDirs(Collection<Path> classDirs) {
+    public static ScanResult scanDirs(@Nullable Collection<Path> classDirs) {
         var acc = new Accumulator();
         if (classDirs == null || classDirs.isEmpty()) {
             return acc.toResult();
@@ -196,7 +197,7 @@ public final class BytecodeRefScanner {
     }
 
     private static void recordInvokeDynamic(
-            JvmClassFile.NameAndType nat,
+            JvmClassFile.@Nullable NameAndType nat,
             boolean hasLambdaMetafactory,
             String thisFq,
             String thisPkg,

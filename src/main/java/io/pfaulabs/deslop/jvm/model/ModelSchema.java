@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Schema registry and inline-override validator for declarative JVM library models.
@@ -44,23 +45,23 @@ final class ModelSchema {
             "reflection", Set.of("reflective_serializer")
     );
 
-    static boolean isKnownModelSection(String section) {
+    static boolean isKnownModelSection(@Nullable String section) {
         return section != null && (KNOWN_LIST_KEYS.containsKey(section) || KNOWN_BOOL_KEYS.containsKey(section));
     }
 
-    static boolean isKnownBoolKey(String section, String key) {
+    static boolean isKnownBoolKey(@Nullable String section, @Nullable String key) {
         var allowed = section != null ? KNOWN_BOOL_KEYS.get(section) : null;
         return allowed != null && key != null && allowed.contains(key);
     }
 
-    static boolean isKnownListKey(String section, String key) {
+    static boolean isKnownListKey(@Nullable String section, @Nullable String key) {
         var allowed = section != null ? KNOWN_LIST_KEYS.get(section) : null;
         return allowed != null && key != null && allowed.contains(key);
     }
 
     static void validateInlineModels(
-            Map<String, Map<String, List<String>>> inlineModels,
-            Map<String, Boolean> inlineFlags
+            @Nullable Map<String, Map<String, List<String>>> inlineModels,
+            @Nullable Map<String, Boolean> inlineFlags
     ) {
         if (inlineModels != null) {
             for (var sec : inlineModels.entrySet()) {

@@ -3,6 +3,7 @@ package io.pfaulabs.deslop.jvm.bytecode;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Pure JVM internal-name and field/method descriptor parser producing canonical dotted type names
@@ -10,9 +11,9 @@ import lombok.experimental.UtilityClass;
  */
 @UtilityClass
 class JvmDescriptors {
-    record MethodDescriptor(String paramsCsv, List<String> referencedInternals, String returnInternal) {}
+    record MethodDescriptor(String paramsCsv, List<String> referencedInternals, @Nullable String returnInternal) {}
 
-    String unwrapClassInternalName(String raw) {
+    @Nullable String unwrapClassInternalName(@Nullable String raw) {
         if (raw == null || raw.isEmpty()) {
             return null;
         }
@@ -28,7 +29,7 @@ class JvmDescriptors {
         return slash >= 0 ? internal.substring(0, slash).replace('/', '.') : "";
     }
 
-    String parseFieldTypeInternal(String desc) {
+    @Nullable String parseFieldTypeInternal(String desc) {
         var i = 0;
         while (i < desc.length() && desc.charAt(i) == '[') {
             i++;
@@ -42,7 +43,7 @@ class JvmDescriptors {
         return null;
     }
 
-    MethodDescriptor parseMethodDescriptor(String desc) {
+    @Nullable MethodDescriptor parseMethodDescriptor(String desc) {
         if (desc.isEmpty() || desc.charAt(0) != '(') {
             return null;
         }
@@ -128,7 +129,7 @@ class JvmDescriptors {
         return new MethodDescriptor(params.toString(), List.copyOf(refs), returnInternal);
     }
 
-    private static String primitiveTypeName(char code) {
+    private static @Nullable String primitiveTypeName(char code) {
         return switch (code) {
             case 'B' -> "byte";
             case 'C' -> "char";
