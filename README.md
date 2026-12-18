@@ -13,24 +13,19 @@ Zero-dependency Java 17 core library shared by [jakiri](https://github.com/PfauL
 
 ```kotlin
 repositories {
-    maven {
-        url = uri("https://raw.githubusercontent.com/PfauLabs/deslop-jvm-core/gh-pages/maven")
-        content {
-            includeGroup("io.pfaulabs")
-        }
-    }
+    mavenCentral()
 }
 
 dependencies {
-    implementation("io.pfaulabs:deslop-jvm-core:0.1.0")
+    implementation("io.pfaulabs:deslop-jvm-core:0.1.5")
 }
 ```
 
 ## Build & Verification
 
 ```sh
-./gradlew check
-./gradlew publishAllPublicationsToPagesRepository -PreleaseVersion=0.1.0
+./gradlew check jakiriCheck
+./gradlew publishToMavenLocal -PreleaseVersion=0.1.5
 ```
 
 ## License

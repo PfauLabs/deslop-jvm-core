@@ -18,5 +18,5 @@
 ## Verification
 
 ```sh
-./gradlew check jakiriCheck publishAllPublicationsToPagesRepository -PreleaseVersion=0.1.0
+./gradlew check jakiriCheck generatePomFileForMavenPublication generateMetadataFileForMavenPublication -PreleaseVersion=0.1.0
 ```
