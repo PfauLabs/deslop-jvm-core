@@ -61,8 +61,15 @@ tasks.named<Javadoc>("javadoc") {
     (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:all,-missing", "-quiet")
 }
 
+val testJavaVersion = providers.gradleProperty("testJavaVersion").map(String::toInt)
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    if (testJavaVersion.isPresent) {
+        javaLauncher.set(javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(testJavaVersion.get()))
+        })
+    }
     systemProperty("deslop.repoRoot", projectDir.absolutePath)
     testLogging {
         events("failed")

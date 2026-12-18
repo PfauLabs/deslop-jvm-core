@@ -16,5 +16,5 @@
 ## Verification
 
 ```sh
-./gradlew check publishAllPublicationsToPagesRepository -PreleaseVersion=0.1.0
+./gradlew check jakiriCheck publishAllPublicationsToPagesRepository -PreleaseVersion=0.1.0
 ```
