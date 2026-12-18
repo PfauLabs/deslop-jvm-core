@@ -1,6 +1,7 @@
 package io.pfaulabs.deslop.jvm.model;
 
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Controls how composed meta-annotations are expanded when matching framework annotations.
@@ -21,7 +22,7 @@ public enum MetaAnnotationMode {
      * @param source source label for error messages
      * @return parsed mode
      */
-    public static MetaAnnotationMode parse(String raw, String source) {
+    public static MetaAnnotationMode parse(@Nullable String raw, String source) {
         if (raw == null || raw.isBlank()) {
             return ALL;
         }

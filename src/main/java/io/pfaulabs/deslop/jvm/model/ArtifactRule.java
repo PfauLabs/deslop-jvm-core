@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Matches a compilation unit's resolved dependency coordinates ({@code group:artifact} or
@@ -30,7 +31,7 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
      * @param classpathJarNames classpath JAR filenames (basename, case-insensitive)
      * @return {@code true} when matched
      */
-    public boolean matches(Collection<String> externalArtifacts, Collection<String> classpathJarNames) {
+    public boolean matches(@Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         if (alwaysActive) {
             return true;
         }

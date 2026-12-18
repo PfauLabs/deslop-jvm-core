@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Streaming, zero-dependency JVM {@code .class} file parser and immutable class metadata model.
@@ -20,7 +21,7 @@ import lombok.AllArgsConstructor;
  */
 record JvmClassFile(
         String thisInternal,
-        String superInternal,
+        @Nullable String superInternal,
         List<String> interfaces,
         ConstantPool constantPool,
         List<String> fieldDescriptors,
@@ -126,18 +127,18 @@ record JvmClassFile(
         static final int TAG_PACKAGE = 20;
 
         private final byte[] tags;
-        private final String[] utf8;
+        private final @Nullable String[] utf8;
         // Unsigned 16-bit constant pool indices (Java char is an unsigned 16-bit integer).
         private final char[] idx1;
         private final char[] idx2;
 
-        static ConstantPool read(DataInputStream in) throws IOException {
+        static @Nullable ConstantPool read(DataInputStream in) throws IOException {
             var count = in.readUnsignedShort();
             if (count < 1) {
                 return null;
             }
             var tags = new byte[count];
-            var utf8 = new String[count];
+            var utf8 = new @Nullable String[count];
             var idx1 = new char[count];
             var idx2 = new char[count];
 
@@ -181,15 +182,15 @@ record JvmClassFile(
             return index > 0 && index < tags.length ? tags[index] & 0xFF : 0;
         }
 
-        String utf8(int index) {
+        @Nullable String utf8(int index) {
             return index > 0 && index < utf8.length ? utf8[index] : null;
         }
 
-        String className(int index) {
+        @Nullable String className(int index) {
             return tag(index) == TAG_CLASS ? JvmDescriptors.unwrapClassInternalName(utf8(idx1[index])) : null;
         }
 
-        NameAndType nameAndType(int index) {
+        @Nullable NameAndType nameAndType(int index) {
             if (tag(index) != TAG_NAME_AND_TYPE) {
                 return null;
             }
@@ -198,7 +199,7 @@ record JvmClassFile(
             return name != null && desc != null ? new NameAndType(name, desc) : null;
         }
 
-        MemberRef memberRef(int index) {
+        @Nullable MemberRef memberRef(int index) {
             var t = tag(index);
             if (t != TAG_FIELDREF && t != TAG_METHODREF && t != TAG_INTERFACE_METHODREF) {
                 return null;
@@ -208,7 +209,7 @@ record JvmClassFile(
             return owner != null && nat != null ? new MemberRef(owner, nat.name(), nat.descriptor()) : null;
         }
 
-        NameAndType dynamicNameAndType(int index) {
+        @Nullable NameAndType dynamicNameAndType(int index) {
             var t = tag(index);
             if (t != TAG_INVOKE_DYNAMIC && t != TAG_DYNAMIC) {
                 return null;

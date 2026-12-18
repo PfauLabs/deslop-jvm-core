@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet; // determinism: lookup only
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +17,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Scans non-primary JVM inputs (resources, {@code META-INF/services}, Spring
@@ -81,7 +83,10 @@ public final class ExternalResourceScanner {
      * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
      * @return immutable deterministic {@link ScanResult}
      */
-    public static ScanResult scan(Collection<Path> resourceDirs, Collection<Path> otherSourceDirs) {
+    public static ScanResult scan(
+            @Nullable Collection<Path> resourceDirs,
+            @Nullable Collection<Path> otherSourceDirs
+    ) {
         return scan(resourceDirs, otherSourceDirs, ALL_OTHER_LANG_EXTS);
     }
 
@@ -95,9 +100,9 @@ public final class ExternalResourceScanner {
      * @return immutable deterministic {@link ScanResult}
      */
     public static ScanResult scan(
-            Collection<Path> resourceDirs,
-            Collection<Path> otherSourceDirs,
-            Set<String> otherLangExtensions
+            @Nullable Collection<Path> resourceDirs,
+            @Nullable Collection<Path> otherSourceDirs,
+            @Nullable Set<String> otherLangExtensions
     ) {
         var serviceProviders = new TreeSet<String>();
         var resourceFqNames = new TreeSet<String>();
@@ -124,7 +129,7 @@ public final class ExternalResourceScanner {
      * @param text text or string literal to scan
      * @param out mutable destination set
      */
-    public static void scanTextForFqNames(String text, Set<String> out) {
+    public static void scanTextForFqNames(@Nullable String text, Set<String> out) {
         if (text == null || text.length() < 5) {
             return;
         }
@@ -162,7 +167,7 @@ public final class ExternalResourceScanner {
      * @param content source file text
      * @param out mutable destination set
      */
-    public static void scanSourceFileIdentifiers(String content, Set<String> out) {
+    public static void scanSourceFileIdentifiers(@Nullable String content, Set<String> out) {
         if (content == null || content.isEmpty()) {
             return;
         }
@@ -170,7 +175,7 @@ public final class ExternalResourceScanner {
         scanPlainIdentifiers(withoutComments, out);
     }
 
-    private static Set<Path> normalizeSortedDirs(Collection<Path> dirs) {
+    private static Set<Path> normalizeSortedDirs(@Nullable Collection<Path> dirs) {
         if (dirs == null || dirs.isEmpty()) {
             return Set.of();
         }
@@ -180,10 +185,10 @@ public final class ExternalResourceScanner {
                 sorted.add(dir.toAbsolutePath().normalize());
             }
         }
-        return sorted;
+        return Collections.unmodifiableSet(sorted);
     }
 
-    private static Set<String> normalizeExtensions(Set<String> extensions) {
+    private static Set<String> normalizeExtensions(@Nullable Set<String> extensions) {
         if (extensions == null || extensions.isEmpty()) {
             return Set.of();
         }
@@ -193,7 +198,7 @@ public final class ExternalResourceScanner {
                 normalized.add(ext.toLowerCase(Locale.ROOT));
             }
         }
-        return normalized;
+        return Collections.unmodifiableSet(normalized);
     }
 
     private static List<Path> listRegularFiles(Path dir) {

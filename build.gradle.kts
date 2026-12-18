@@ -1,7 +1,12 @@
+import net.ltgt.gradle.errorprone.errorprone
+import net.ltgt.gradle.nullaway.nullaway
+
 plugins {
     `java-library`
     `maven-publish`
     alias(libs.plugins.lombok)
+    alias(libs.plugins.errorprone)
+    alias(libs.plugins.nullaway)
 }
 
 group = "io.pfaulabs"
@@ -23,10 +28,19 @@ java {
 }
 
 dependencies {
+    compileOnly(libs.jspecify)
+    testCompileOnly(libs.jspecify)
+    errorprone(libs.errorprone.core)
+    errorprone(libs.nullaway)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj.core)
     testRuntimeOnly(libs.junit.launcher)
+}
+
+nullaway {
+    annotatedPackages.add("io.pfaulabs.deslop")
+    jspecifyMode.set(true)
 }
 
 val generateModelIndex = tasks.register("generateModelIndex") {
@@ -53,7 +67,48 @@ sourceSets.named("main") {
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(17)
     options.encoding = "UTF-8"
-    options.compilerArgs.addAll(listOf("-Xlint:all,-processing", "-Werror"))
+    options.compilerArgs.addAll(
+        listOf(
+            "-Xlint:all,-processing",
+            "-Werror",
+            "-XDaddTypeAnnotationsToSymbol=true",
+        )
+    )
+    options.errorprone {
+        allErrorsAsWarnings.set(false)
+        error(
+            "DefaultCharset",
+            "MissingOverride",
+            "ClassCanBeStatic",
+            "EqualsUnsafeCast",
+            "ImmutableEnumChecker",
+            "JdkObsolete",
+            "MixedMutabilityReturnType",
+            "MutablePublicArray",
+            "OperatorPrecedence",
+            "ReferenceEquality",
+            "ReturnValueIgnored",
+            "StringSplitter",
+            "UnnecessaryAnonymousClass",
+            "UnusedMethod",
+            "UnusedVariable",
+            "EmptyCatch",
+            "FallThrough",
+            "MissingCasesInEnumSwitch",
+            "IntLongMath",
+            "NarrowingCompoundAssignment",
+            "InconsistentOverloads",
+            "CatchAndPrintStackTrace",
+        )
+        nullaway {
+            error()
+            checkOptionalEmptiness.set(true)
+            checkContracts.set(true)
+            handleTestAssertionLibraries.set(true)
+            acknowledgeRestrictiveAnnotations.set(true)
+            treatGeneratedAsUnannotated.set(true)
+        }
+    }
 }
 
 tasks.named<Javadoc>("javadoc") {

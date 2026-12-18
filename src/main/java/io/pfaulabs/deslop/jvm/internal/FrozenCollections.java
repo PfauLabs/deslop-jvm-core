@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Internal helpers for building deterministic, unmodifiable sorted collections in record compact
@@ -22,7 +23,7 @@ public final class FrozenCollections {
      * @param in source collection (may be {@code null} or contain {@code null} elements)
      * @return immutable deterministic sorted set
      */
-    public static Set<String> sortedSet(Collection<String> in) {
+    public static Set<String> sortedSet(@Nullable Collection<? extends @Nullable String> in) {
         if (in == null || in.isEmpty()) {
             return Set.of();
         }
@@ -42,7 +43,7 @@ public final class FrozenCollections {
      * @param in source map (may be {@code null})
      * @return immutable deterministic nested map
      */
-    public static Map<String, Set<String>> nestedSortedSetMap(Map<String, Set<String>> in) {
+    public static Map<String, Set<String>> nestedSortedSetMap(@Nullable Map<String, Set<String>> in) {
         if (in == null || in.isEmpty()) {
             return Map.of();
         }

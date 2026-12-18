@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Immutable, deterministic matcher for exact fully-qualified names and trailing {@code *} wildcard
@@ -34,7 +35,7 @@ public final class FqMatcher {
      * @param specs specification strings
      * @return immutable compiled matcher
      */
-    public static FqMatcher compile(Collection<String> specs) {
+    public static FqMatcher compile(@Nullable Collection<String> specs) {
         if (specs == null || specs.isEmpty()) {
             return EMPTY;
         }
@@ -71,7 +72,7 @@ public final class FqMatcher {
      * @param fq fully-qualified name to test
      * @return {@code true} when matched
      */
-    public boolean matches(String fq) {
+    public boolean matches(@Nullable String fq) {
         if (fq == null || fq.isEmpty()) {
             return false;
         }
