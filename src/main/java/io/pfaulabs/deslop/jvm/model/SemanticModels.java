@@ -1,12 +1,11 @@
 package io.pfaulabs.deslop.jvm.model;
 
+import io.pfaulabs.deslop.jvm.internal.FrozenCollections;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Collections;
 import java.util.HexFormat;
 import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Immutable, deterministic subset of library models consumed during semantic extraction for
@@ -43,18 +42,18 @@ public record SemanticModels(
             Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of()
     );
 
-    /** Canonical constructor normalizing every set to an unmodifiable sorted {@link TreeSet}. */
+    /** Canonical constructor normalizing every set to an unmodifiable sorted {@link java.util.TreeSet}. */
     public SemanticModels {
-        blockingCalls = sortedSet(blockingCalls);
-        nonBlockingCalls = sortedSet(nonBlockingCalls);
-        reactiveTypes = sortedSet(reactiveTypes);
-        asyncCallbackOwners = sortedSet(asyncCallbackOwners);
-        asyncHandlerSupertypes = sortedSet(asyncHandlerSupertypes);
-        blockingOffloadMethods = sortedSet(blockingOffloadMethods);
-        blockingSchedulerMethods = sortedSet(blockingSchedulerMethods);
-        blockingSchedulerTokens = sortedSet(blockingSchedulerTokens);
-        wallClocks = sortedSet(wallClocks);
-        sleepCalls = sortedSet(sleepCalls);
+        blockingCalls = FrozenCollections.sortedSet(blockingCalls);
+        nonBlockingCalls = FrozenCollections.sortedSet(nonBlockingCalls);
+        reactiveTypes = FrozenCollections.sortedSet(reactiveTypes);
+        asyncCallbackOwners = FrozenCollections.sortedSet(asyncCallbackOwners);
+        asyncHandlerSupertypes = FrozenCollections.sortedSet(asyncHandlerSupertypes);
+        blockingOffloadMethods = FrozenCollections.sortedSet(blockingOffloadMethods);
+        blockingSchedulerMethods = FrozenCollections.sortedSet(blockingSchedulerMethods);
+        blockingSchedulerTokens = FrozenCollections.sortedSet(blockingSchedulerTokens);
+        wallClocks = FrozenCollections.sortedSet(wallClocks);
+        sleepCalls = FrozenCollections.sortedSet(sleepCalls);
     }
 
     /**
@@ -89,12 +88,5 @@ public record SemanticModels(
             md.update((byte) 0);
         }
         md.update((byte) 1);
-    }
-
-    private static Set<String> sortedSet(Set<String> in) {
-        if (in == null || in.isEmpty()) {
-            return Set.of();
-        }
-        return Collections.unmodifiableSet(new TreeSet<>(in));
     }
 }

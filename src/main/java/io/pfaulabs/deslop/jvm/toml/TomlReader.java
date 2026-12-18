@@ -49,20 +49,26 @@ public final class TomlReader {
                 throw new TomlParseException(source, lineNum, "expected `key = value`, got `" + line + "`");
             }
             var key = line.substring(0, eq).trim();
-            var valBuf = new StringBuilder(line.substring(eq + 1).trim());
-            if (valBuf.toString().startsWith("[") && !hasClosingBracket(valBuf.toString())) {
-                while (i < rawLines.length) {
-                    var cont = stripComment(rawLines[i]).trim();
-                    i++;
-                    if (!cont.isEmpty()) {
-                        valBuf.append(' ').append(cont);
+            var rawVal = line.substring(eq + 1).trim();
+            if (rawVal.startsWith("[")) {
+                var depth = bracketDepthDelta(rawVal);
+                if (depth > 0) {
+                    var valBuf = new StringBuilder(rawVal);
+                    while (i < rawLines.length && depth > 0) {
+                        var cont = stripComment(rawLines[i]).trim();
+                        i++;
+                        if (!cont.isEmpty()) {
+                            valBuf.append(' ').append(cont);
+                            depth += bracketDepthDelta(cont);
+                        }
                     }
-                    if (hasClosingBracket(valBuf.toString())) {
-                        break;
+                    if (depth > 0) {
+                        throw new TomlParseException(source, lineNum, "unterminated array for key `" + key + "`");
                     }
+                    rawVal = valBuf.toString();
                 }
             }
-            entries.add(new Entry(currentTable, key, valBuf.toString().trim(), lineNum));
+            entries.add(new Entry(currentTable, key, rawVal, lineNum));
         }
         return List.copyOf(entries);
     }
@@ -94,7 +100,7 @@ public final class TomlReader {
      * @return unescaped string value
      */
     public static String parseString(String val, String source, int line) {
-        if (val.isEmpty()) {
+        if (val == null || val.isEmpty()) {
             throw new TomlParseException(source, line, "expected string, got `" + val + "`");
         }
         var q = val.charAt(0);
@@ -118,7 +124,7 @@ public final class TomlReader {
      * @return immutable list of parsed strings
      */
     public static List<String> parseStringList(String val, String source, int line) {
-        if (!val.startsWith("[") || !val.endsWith("]")) {
+        if (val == null || !val.startsWith("[") || !val.endsWith("]")) {
             throw new TomlParseException(source, line, "expected array of strings, got `" + val + "`");
         }
         var inner = val.substring(1, val.length() - 1).trim();
@@ -163,26 +169,16 @@ public final class TomlReader {
      * @return line prefix preceding the first unquoted {@code #}
      */
     public static String stripComment(String line) {
-        var inDouble = false;
-        var inSingle = false;
-        for (var i = 0; i < line.length(); i++) {
+        var i = 0;
+        var len = line.length();
+        while (i < len) {
             var c = line.charAt(i);
-            if (inDouble) {
-                if (c == '\\' && i + 1 < line.length()) {
-                    i++;
-                } else if (c == '"') {
-                    inDouble = false;
-                }
-            } else if (inSingle) {
-                if (c == '\'') {
-                    inSingle = false;
-                }
-            } else if (c == '"') {
-                inDouble = true;
-            } else if (c == '\'') {
-                inSingle = true;
+            if (c == '"' || c == '\'') {
+                i = skipQuoted(line, i);
             } else if (c == '#') {
                 return line.substring(0, i);
+            } else {
+                i++;
             }
         }
         return line;
@@ -196,39 +192,49 @@ public final class TomlReader {
         if (header.isEmpty()) {
             throw new TomlParseException(source, lineNum, "empty TOML table header");
         }
+        if (header.indexOf('[') >= 0 || header.indexOf(']') >= 0) {
+            throw new TomlParseException(source, lineNum, "malformed TOML table header `" + line + "`");
+        }
         return header;
     }
 
-    private static boolean hasClosingBracket(String s) {
-        var inDouble = false;
-        var inSingle = false;
-        var depth = 0;
-        for (var i = 0; i < s.length(); i++) {
+    private static int bracketDepthDelta(String s) {
+        var delta = 0;
+        var i = 0;
+        var len = s.length();
+        while (i < len) {
             var c = s.charAt(i);
-            if (inDouble) {
-                if (c == '\\') {
-                    i++;
-                } else if (c == '"') {
-                    inDouble = false;
+            if (c == '"' || c == '\'') {
+                i = skipQuoted(s, i);
+            } else {
+                if (c == '[') {
+                    delta++;
+                } else if (c == ']') {
+                    delta--;
                 }
-            } else if (inSingle) {
-                if (c == '\'') {
-                    inSingle = false;
-                }
-            } else if (c == '"') {
-                inDouble = true;
-            } else if (c == '\'') {
-                inSingle = true;
-            } else if (c == '[') {
-                depth++;
-            } else if (c == ']') {
-                depth--;
-                if (depth == 0) {
-                    return true;
-                }
+                i++;
             }
         }
-        return false;
+        return delta;
+    }
+
+    private static int skipQuoted(String s, int start) {
+        var quote = s.charAt(start);
+        var len = s.length();
+        if (quote == '\'') {
+            var close = s.indexOf('\'', start + 1);
+            return close < 0 ? len : close + 1;
+        }
+        var i = start + 1;
+        while (i < len) {
+            var c = s.charAt(i++);
+            if (c == '\\' && i < len) {
+                i++;
+            } else if (c == '"') {
+                return i;
+            }
+        }
+        return len;
     }
 
     private static int parseQuotedString(

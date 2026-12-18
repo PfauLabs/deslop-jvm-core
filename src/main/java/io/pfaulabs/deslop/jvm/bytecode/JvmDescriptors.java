@@ -20,22 +20,31 @@ class JvmDescriptors {
     }
 
     String internalToFqName(String internal) {
+        if (internal == null) {
+            return null;
+        }
         return internal.replace('/', '.').replace('$', '.');
     }
 
     String internalPackage(String internal) {
+        if (internal == null) {
+            return "";
+        }
         var slash = internal.lastIndexOf('/');
         return slash >= 0 ? internal.substring(0, slash).replace('/', '.') : "";
     }
 
     String parseFieldTypeInternal(String desc) {
+        if (desc == null || desc.isEmpty()) {
+            return null;
+        }
         var i = 0;
         while (i < desc.length() && desc.charAt(i) == '[') {
             i++;
         }
         if (i < desc.length() && desc.charAt(i) == 'L') {
             var semi = desc.indexOf(';', i + 1);
-            if (semi > i + 1) {
+            if (semi > i + 1 && semi == desc.length() - 1) {
                 return desc.substring(i + 1, semi);
             }
         }
@@ -43,7 +52,7 @@ class JvmDescriptors {
     }
 
     MethodDescriptor parseMethodDescriptor(String desc) {
-        if (desc.isEmpty() || desc.charAt(0) != '(') {
+        if (desc == null || desc.isEmpty() || desc.charAt(0) != '(') {
             return null;
         }
         var i = 1;
@@ -99,7 +108,14 @@ class JvmDescriptors {
             return null;
         }
         String returnInternal = null;
-        if (desc.charAt(i) == 'L') {
+        var retCode = desc.charAt(i);
+        final int endIndex;
+        if (retCode == 'V') {
+            if (retDims != 0) {
+                return null;
+            }
+            endIndex = i + 1;
+        } else if (retCode == 'L') {
             var semi = desc.indexOf(';', i + 1);
             if (semi <= i + 1) {
                 return null;
@@ -109,6 +125,14 @@ class JvmDescriptors {
             if (retDims == 0) {
                 returnInternal = internal;
             }
+            endIndex = semi + 1;
+        } else if (primitiveTypeName(retCode) != null) {
+            endIndex = i + 1;
+        } else {
+            return null;
+        }
+        if (endIndex != desc.length()) {
+            return null;
         }
         return new MethodDescriptor(params.toString(), List.copyOf(refs), returnInternal);
     }

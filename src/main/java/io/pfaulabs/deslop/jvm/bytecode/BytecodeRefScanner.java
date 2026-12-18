@@ -1,11 +1,11 @@
 package io.pfaulabs.deslop.jvm.bytecode;
 
 import io.pfaulabs.deslop.jvm.bytecode.JvmClassFile.ConstantPool;
+import io.pfaulabs.deslop.jvm.internal.FrozenCollections;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,7 +44,16 @@ public final class BytecodeRefScanner {
             Set<String> fields,
             Map<String, Set<String>> implementorsBySuperFq,
             boolean scannedOtherBytecode
-    ) {}
+    ) {
+        /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
+        public ScanResult {
+            types = FrozenCollections.sortedSet(types);
+            crossPackageTypes = FrozenCollections.sortedSet(crossPackageTypes);
+            methods = FrozenCollections.sortedSet(methods);
+            fields = FrozenCollections.sortedSet(fields);
+            implementorsBySuperFq = FrozenCollections.nestedSortedSetMap(implementorsBySuperFq);
+        }
+    }
 
     /**
      * Scans all {@code .class} files recursively under {@code classDirs}. Non-existent directories
@@ -94,7 +103,7 @@ public final class BytecodeRefScanner {
     private static void extractRefs(JvmClassFile cf, Accumulator acc) {
         var thisFq = JvmDescriptors.internalToFqName(cf.thisInternal());
         var thisPkg = JvmDescriptors.internalPackage(cf.thisInternal());
-        acc.scannedCount++;
+        acc.markScanned();
 
         if (cf.superInternal() != null && !IGNORED_SUPER_INTERNALS.contains(cf.superInternal())) {
             acc.recordImplementor(cf.superInternal(), thisFq, thisPkg);
@@ -123,7 +132,7 @@ public final class BytecodeRefScanner {
             Accumulator acc
     ) {
         var cp = cf.constantPool();
-        var hasLambdaMetafactory = hasLambdaMetafactory(cp);
+        Boolean hasLambdaMetafactory = null;
         for (var i = 1; i < cp.size(); i++) {
             switch (cp.tag(i)) {
                 case ConstantPool.TAG_CLASS -> {
@@ -135,25 +144,28 @@ public final class BytecodeRefScanner {
                 case ConstantPool.TAG_FIELDREF -> {
                     var ref = cp.memberRef(i);
                     if (ref != null) {
-                        acc.recordType(ref.ownerInternal(), thisPkg);
-                        acc.fields.add(JvmDescriptors.internalToFqName(ref.ownerInternal()) + "#" + ref.name());
+                        var ownerFq = acc.recordType(ref.ownerInternal(), thisPkg);
+                        acc.recordFieldRef(ownerFq, ref.name());
                         acc.recordFieldDescriptor(ref.descriptor(), thisPkg);
                     }
                 }
                 case ConstantPool.TAG_METHODREF, ConstantPool.TAG_INTERFACE_METHODREF -> {
                     var ref = cp.memberRef(i);
                     if (ref != null) {
-                        acc.recordType(ref.ownerInternal(), thisPkg);
+                        var ownerFq = acc.recordType(ref.ownerInternal(), thisPkg);
                         var parsed = JvmDescriptors.parseMethodDescriptor(ref.descriptor());
                         if (parsed != null) {
                             acc.recordTypes(parsed.referencedInternals(), thisPkg);
-                            acc.methods.add(JvmDescriptors.internalToFqName(ref.ownerInternal())
-                                    + "#" + ref.name() + "(" + parsed.paramsCsv() + ")");
+                            acc.recordMethodRef(ownerFq, ref.name(), parsed.paramsCsv());
                         }
                     }
                 }
-                case ConstantPool.TAG_INVOKE_DYNAMIC ->
-                        recordInvokeDynamic(cp.dynamicNameAndType(i), hasLambdaMetafactory, thisFq, thisPkg, acc);
+                case ConstantPool.TAG_INVOKE_DYNAMIC -> {
+                    if (hasLambdaMetafactory == null) {
+                        hasLambdaMetafactory = hasLambdaMetafactory(cp);
+                    }
+                    recordInvokeDynamic(cp.dynamicNameAndType(i), hasLambdaMetafactory, thisFq, thisPkg, acc);
+                }
                 case ConstantPool.TAG_DYNAMIC -> {
                     var nat = cp.dynamicNameAndType(i);
                     if (nat != null) {
@@ -204,26 +216,29 @@ public final class BytecodeRefScanner {
                 && !isNonLambdaDynamicName(nat.name())
                 && !"java/lang/String".equals(ret)
                 && !IGNORED_SUPER_INTERNALS.contains(ret)) {
-            acc.implementorsBySuperFq
-                    .computeIfAbsent(JvmDescriptors.internalToFqName(ret), k -> new TreeSet<>())
-                    .add("<bytecode-lambda>@" + thisFq);
+            acc.recordLambdaImplementor(ret, thisFq);
         }
     }
 
     private static final class Accumulator {
-        final Set<String> types = new TreeSet<>();
-        final Set<String> crossPackageTypes = new TreeSet<>();
-        final Set<String> methods = new TreeSet<>();
-        final Set<String> fields = new TreeSet<>();
-        final Map<String, Set<String>> implementorsBySuperFq = new TreeMap<>();
-        int scannedCount;
+        private final Set<String> types = new TreeSet<>();
+        private final Set<String> crossPackageTypes = new TreeSet<>();
+        private final Set<String> methods = new TreeSet<>();
+        private final Set<String> fields = new TreeSet<>();
+        private final Map<String, Set<String>> implementorsBySuperFq = new TreeMap<>();
+        private int scannedCount;
 
-        void recordType(String internal, String thisPkg) {
+        void markScanned() {
+            scannedCount++;
+        }
+
+        String recordType(String internal, String thisPkg) {
             var fq = JvmDescriptors.internalToFqName(internal);
             types.add(fq);
             if (!JvmDescriptors.internalPackage(internal).equals(thisPkg)) {
                 crossPackageTypes.add(fq);
             }
+            return fq;
         }
 
         void recordTypes(List<String> internals, String thisPkg) {
@@ -239,24 +254,32 @@ public final class BytecodeRefScanner {
             }
         }
 
+        void recordFieldRef(String ownerFq, String fieldName) {
+            fields.add(ownerFq + "#" + fieldName);
+        }
+
+        void recordMethodRef(String ownerFq, String methodName, String paramsCsv) {
+            methods.add(ownerFq + "#" + methodName + "(" + paramsCsv + ")");
+        }
+
         void recordImplementor(String superInternal, String implFq, String thisPkg) {
-            recordType(superInternal, thisPkg);
+            var superFq = recordType(superInternal, thisPkg);
+            implementorsBySuperFq.computeIfAbsent(superFq, k -> new TreeSet<>()).add(implFq);
+        }
+
+        void recordLambdaImplementor(String superInternal, String thisFq) {
             implementorsBySuperFq
                     .computeIfAbsent(JvmDescriptors.internalToFqName(superInternal), k -> new TreeSet<>())
-                    .add(implFq);
+                    .add("<bytecode-lambda>@" + thisFq);
         }
 
         ScanResult toResult() {
-            var frozenImpls = new TreeMap<String, Set<String>>();
-            for (var e : implementorsBySuperFq.entrySet()) {
-                frozenImpls.put(e.getKey(), Collections.unmodifiableSet(e.getValue()));
-            }
             return new ScanResult(
-                    Collections.unmodifiableSet(types),
-                    Collections.unmodifiableSet(crossPackageTypes),
-                    Collections.unmodifiableSet(methods),
-                    Collections.unmodifiableSet(fields),
-                    Collections.unmodifiableMap(frozenImpls),
+                    types,
+                    crossPackageTypes,
+                    methods,
+                    fields,
+                    implementorsBySuperFq,
                     scannedCount > 0
             );
         }

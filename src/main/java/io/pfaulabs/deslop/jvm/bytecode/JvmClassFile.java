@@ -127,6 +127,7 @@ record JvmClassFile(
 
         private final byte[] tags;
         private final String[] utf8;
+        // Unsigned 16-bit constant pool indices (Java char is an unsigned 16-bit integer).
         private final char[] idx1;
         private final char[] idx2;
 
@@ -147,6 +148,9 @@ record JvmClassFile(
                     case TAG_UTF8 -> utf8[i] = in.readUTF();
                     case TAG_INTEGER, TAG_FLOAT -> in.readInt();
                     case TAG_LONG, TAG_DOUBLE -> {
+                        if (i + 1 >= count) {
+                            return null;
+                        }
                         in.readLong();
                         i++; // 2-slot entry (JVMS §4.4.5)
                     }

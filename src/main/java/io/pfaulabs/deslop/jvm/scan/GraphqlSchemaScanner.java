@@ -48,6 +48,8 @@ public final class GraphqlSchemaScanner {
                 }
             } else if (clean.charAt(i) == '{') {
                 i = skipBalanced(clean, i, '{', '}');
+            } else if (clean.charAt(i) == '(') {
+                i = skipBalanced(clean, i, '(', ')');
             } else {
                 i++;
             }
@@ -65,22 +67,17 @@ public final class GraphqlSchemaScanner {
         var typeName = s.substring(nameStart, i);
 
         // Advance past `implements ...` and `@directive(...)` until `{` (or abort on another top-level decl).
-        var parenDepth = 0;
         while (i < len) {
             var c = s.charAt(i);
             if (c == '(') {
-                parenDepth++;
-                i++;
-            } else if (c == ')') {
-                parenDepth = Math.max(0, parenDepth - 1);
-                i++;
-            } else if (parenDepth == 0 && c == '{') {
+                i = skipBalanced(s, i, '(', ')');
+            } else if (c == '{') {
                 return parseFields(s, i + 1, typeName, out);
-            } else if (parenDepth == 0 && (c == '}' || c == '=')) {
+            } else if (c == '}' || c == '=') {
                 return i;
-            } else if (parenDepth == 0 && c == '@') {
+            } else if (c == '@') {
                 i = readIdentEnd(s, i + 1);
-            } else if (parenDepth == 0 && isIdentStart(c)) {
+            } else if (isIdentStart(c)) {
                 var wordStart = i;
                 var wordEnd = readIdentEnd(s, i);
                 if (TOP_LEVEL_KEYWORDS.contains(s.substring(wordStart, wordEnd))) {
@@ -137,40 +134,32 @@ public final class GraphqlSchemaScanner {
         while (i < len) {
             var c = s.charAt(i);
             if (c == '#') {
-                while (i < len && s.charAt(i) != '\n') {
-                    sb.append(' ');
-                    i++;
-                }
-            } else if (c == '"' && i + 2 < len && s.charAt(i + 1) == '"' && s.charAt(i + 2) == '"') {
-                sb.append("   ");
+                sb.append(' ');
+                var nl = s.indexOf('\n', i + 1);
+                i = nl < 0 ? len : nl;
+            } else if (c == '"' && s.startsWith("\"\"\"", i)) {
+                sb.append(' ');
                 i += 3;
                 while (i < len) {
-                    if (s.charAt(i) == '\\' && i + 3 < len && s.startsWith("\"\"\"", i + 1)) {
-                        sb.append("    ");
-                        i += 4;
-                    } else if (i + 2 < len && s.startsWith("\"\"\"", i)) {
-                        sb.append("   ");
-                        i += 3;
+                    var close = s.indexOf("\"\"\"", i);
+                    if (close < 0) {
+                        i = len;
                         break;
-                    } else {
-                        sb.append(s.charAt(i) == '\n' ? '\n' : ' ');
-                        i++;
+                    }
+                    i = close + 3;
+                    if (s.charAt(close - 1) != '\\') {
+                        break;
                     }
                 }
             } else if (c == '"') {
                 sb.append(' ');
                 i++;
                 while (i < len && s.charAt(i) != '\n') {
-                    if (s.charAt(i) == '\\' && i + 1 < len) {
-                        sb.append("  ");
-                        i += 2;
-                    } else if (s.charAt(i) == '"') {
-                        sb.append(' ');
+                    var ch = s.charAt(i++);
+                    if (ch == '\\' && i < len) {
                         i++;
+                    } else if (ch == '"') {
                         break;
-                    } else {
-                        sb.append(' ');
-                        i++;
                     }
                 }
             } else {

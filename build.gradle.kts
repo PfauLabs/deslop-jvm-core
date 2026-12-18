@@ -12,7 +12,7 @@ repositories {
 }
 
 lombok {
-    version.set("1.18.48")
+    version.set(libs.versions.lombok.asProvider())
 }
 
 java {
@@ -32,7 +32,7 @@ dependencies {
 val generateModelIndex = tasks.register("generateModelIndex") {
     val modelsDir = layout.projectDirectory.dir("src/main/resources/io/pfaulabs/deslop/jvm/models")
     val outDir = layout.buildDirectory.dir("generated-resources/models")
-    inputs.dir(modelsDir)
+    inputs.dir(modelsDir).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(outDir)
     doLast {
         val names = modelsDir.asFile.listFiles()
