@@ -11,13 +11,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: ["17", "21"]
+        include:
+          - gradle_java: "21"
+            test_java: "17"
+          - gradle_java: "21"
+            test_java: "21"
+          - gradle_java: "25"
+            test_java: "25"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Set up test JVM (${{ matrix.test_java }})
+        id: test-java
+        if: matrix.test_java != matrix.gradle_java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: ${{ matrix.test_java }}
+      - name: Set up Gradle JVM (${{ matrix.gradle_java }})
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.gradle_java }}
       - uses: gradle/actions/setup-gradle@v4
-      - name: Run check
-        run: ./gradlew check
+      - name: Run check & jakiriCheck
+        env:
+          TEST_JAVA_HOME: ${{ steps.test-java.outputs.path }}
+        run: |
+          if [ -n "$TEST_JAVA_HOME" ]; then
+            ./gradlew check jakiriCheck \
+              -PtestJavaVersion=${{ matrix.test_java }} \
+              -Porg.gradle.java.installations.fromEnv=TEST_JAVA_HOME
+          else
+            ./gradlew check jakiriCheck
+          fi
