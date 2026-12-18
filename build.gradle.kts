@@ -1,13 +1,16 @@
+import com.vanniktech.maven.publish.JavaLibrary
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
 import net.ltgt.gradle.errorprone.errorprone
 import net.ltgt.gradle.nullaway.nullaway
 
 plugins {
     `java-library`
-    `maven-publish`
     alias(libs.plugins.lombok)
     alias(libs.plugins.errorprone)
     alias(libs.plugins.nullaway)
     alias(libs.plugins.spotless)
+    alias(libs.plugins.maven.publish)
 }
 
 group = "io.pfaulabs"
@@ -24,8 +27,6 @@ lombok {
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
-    withSourcesJar()
-    withJavadocJar()
 }
 
 dependencies {
@@ -163,46 +164,48 @@ tasks.named("check") {
     dependsOn(tasks.named("javadoc"))
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("mavenJava") {
-            from(components["java"])
-            pom {
-                name.set("deslop-jvm-core")
-                description.set(
-                    "Zero-dependency JVM library models, TOML reader, bytecode reference scanner, " +
-                        "and external resource scanner shared by jakiri and kotachi."
-                )
-                url.set("https://github.com/PfauLabs/deslop-jvm-core")
-                licenses {
-                    license {
-                        name.set("MIT License")
-                        url.set("https://opensource.org/licenses/MIT")
-                    }
-                }
-                developers {
-                    developer {
-                        id.set("pfaulabs")
-                        name.set("Pfau Labs")
-                        url.set("https://github.com/PfauLabs")
-                    }
-                }
-                scm {
-                    connection.set("scm:git:https://github.com/PfauLabs/deslop-jvm-core.git")
-                    developerConnection.set("scm:git:ssh://git@github.com/PfauLabs/deslop-jvm-core.git")
-                    url.set("https://github.com/PfauLabs/deslop-jvm-core")
-                }
+mavenPublishing {
+    configure(JavaLibrary(javadocJar = JavadocJar.Javadoc(), sourcesJar = SourcesJar.Sources()))
+    publishToMavenCentral(automaticRelease = true)
+    signAllPublications()
+
+    coordinates(group.toString(), "deslop-jvm-core", version.toString())
+
+    pom {
+        name.set("deslop-jvm-core")
+        description.set(
+            "Zero-dependency JVM library models, TOML reader, bytecode reference scanner, " +
+                "and external resource scanner shared by jakiri and kotachi."
+        )
+        inceptionYear.set("2026")
+        url.set("https://github.com/PfauLabs/deslop-jvm-core")
+        licenses {
+            license {
+                name.set("MIT License")
+                url.set("https://opensource.org/licenses/MIT")
+                distribution.set("repo")
             }
         }
-    }
-    repositories {
-        maven {
-            name = "pages"
-            url = uri(
-                providers.gradleProperty("pagesRepoDir")
-                    .orElse(layout.buildDirectory.dir("maven-repo").map { it.asFile.absolutePath })
-                    .get()
-            )
+        developers {
+            developer {
+                id.set("pfaulabs")
+                name.set("Pfau Labs")
+                url.set("https://github.com/PfauLabs")
+            }
         }
+        scm {
+            url.set("https://github.com/PfauLabs/deslop-jvm-core")
+            connection.set("scm:git:https://github.com/PfauLabs/deslop-jvm-core.git")
+            developerConnection.set("scm:git:ssh://git@github.com/PfauLabs/deslop-jvm-core.git")
+        }
+    }
+}
+
+val hasSigningKey = providers.gradleProperty("signingInMemoryKey").isPresent
+    || providers.gradleProperty("signing.keyId").isPresent
+
+tasks.withType<Sign>().configureEach {
+    onlyIf("signing credentials are provided or publishing to Maven Central") {
+        hasSigningKey || gradle.taskGraph.allTasks.any { it.name.contains("MavenCentral") }
     }
 }
