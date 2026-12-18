@@ -167,7 +167,7 @@ public final class ExternalResourceScanner {
             return;
         }
         var withoutComments = stripCommentsPreservingStrings(content);
-        scanPlainIdentifiers(withoutComments, 0, withoutComments.length(), out);
+        scanPlainIdentifiers(withoutComments, out);
     }
 
     private static Set<Path> normalizeSortedDirs(Collection<Path> dirs) {
@@ -300,7 +300,7 @@ public final class ExternalResourceScanner {
                 var content = Files.readString(file, StandardCharsets.UTF_8);
                 var withoutComments = stripCommentsPreservingStrings(content);
                 scanTextForFqNames(withoutComments, fqNames);
-                scanPlainIdentifiers(withoutComments, 0, withoutComments.length(), idents);
+                scanPlainIdentifiers(withoutComments, idents);
             } catch (IOException ignored) {
                 // Skip unreadable or non-UTF-8 files.
             }
@@ -344,8 +344,9 @@ public final class ExternalResourceScanner {
         return sb.toString();
     }
 
-    private static void scanPlainIdentifiers(String text, int start, int end, Set<String> out) {
-        var i = start;
+    private static void scanPlainIdentifiers(String text, Set<String> out) {
+        var i = 0;
+        var end = text.length();
         while (i < end) {
             var c = text.charAt(i);
             if (Character.isJavaIdentifierStart(c)) {

@@ -269,15 +269,6 @@ public final class LibraryModels {
     }
 
     /**
-     * Loads all built-in library models with default settings and {@link MetaAnnotationMode#ALL}.
-     *
-     * @return immutable compiled {@link LibraryModels}
-     */
-    public static LibraryModels loadDefaults() {
-        return load(null, null, null, null, null, MetaAnnotationMode.ALL);
-    }
-
-    /**
      * Loads built-in presets (minus {@code disabledPacks}), merges any external {@code modelFiles}
      * (supporting explicit paths and globs relative to {@code projectRoot}), and merges any inline
      * list/boolean overrides.

@@ -185,7 +185,7 @@ public final class TomlReader {
     }
 
     private static String parseTableHeader(String line, String source, int lineNum) {
-        if (!line.endsWith("]") || line.startsWith("[[")) {
+        if (!line.endsWith("]")) {
             throw new TomlParseException(source, lineNum, "malformed TOML table header `" + line + "`");
         }
         var header = line.substring(1, line.length() - 1).trim();

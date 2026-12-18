@@ -7,12 +7,8 @@ import org.junit.jupiter.api.Test;
 final class JvmDescriptorsTest {
 
     @Test
-    void nullGuardsHandleNullInputsSafely() {
+    void unwrapClassInternalNameHandlesNull() {
         assertThat(JvmDescriptors.unwrapClassInternalName(null)).isNull();
-        assertThat(JvmDescriptors.internalToFqName(null)).isNull();
-        assertThat(JvmDescriptors.internalPackage(null)).isEmpty();
-        assertThat(JvmDescriptors.parseFieldTypeInternal(null)).isNull();
-        assertThat(JvmDescriptors.parseMethodDescriptor(null)).isNull();
     }
 
     @Test

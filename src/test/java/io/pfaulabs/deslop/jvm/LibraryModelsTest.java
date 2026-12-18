@@ -238,12 +238,12 @@ final class LibraryModelsTest {
     }
 
     @Test
-    void loadDefaultsEqualsFullLoadAndRecordsFreezeDefensively(@TempDir Path tempDir) throws IOException {
-        var defaults = LibraryModels.loadDefaults();
-        var explicit = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
-        assertThat(defaults).isEqualTo(explicit);
-        assertThat(defaults.hashCode()).isEqualTo(explicit.hashCode());
-        assertThat(defaults.toString()).contains("activePackNames=");
+    void defaultLoadValueEqualityAndRecordsFreezeDefensively(@TempDir Path tempDir) throws IOException {
+        var first = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
+        var second = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
+        assertThat(first).isEqualTo(second);
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
+        assertThat(first.toString()).contains("activePackNames=");
 
         var mutableSet = new LinkedHashSet<String>();
         mutableSet.add("demo.A");

@@ -20,24 +20,15 @@ class JvmDescriptors {
     }
 
     String internalToFqName(String internal) {
-        if (internal == null) {
-            return null;
-        }
         return internal.replace('/', '.').replace('$', '.');
     }
 
     String internalPackage(String internal) {
-        if (internal == null) {
-            return "";
-        }
         var slash = internal.lastIndexOf('/');
         return slash >= 0 ? internal.substring(0, slash).replace('/', '.') : "";
     }
 
     String parseFieldTypeInternal(String desc) {
-        if (desc == null || desc.isEmpty()) {
-            return null;
-        }
         var i = 0;
         while (i < desc.length() && desc.charAt(i) == '[') {
             i++;
@@ -52,7 +43,7 @@ class JvmDescriptors {
     }
 
     MethodDescriptor parseMethodDescriptor(String desc) {
-        if (desc == null || desc.isEmpty() || desc.charAt(0) != '(') {
+        if (desc.isEmpty() || desc.charAt(0) != '(') {
             return null;
         }
         var i = 1;
