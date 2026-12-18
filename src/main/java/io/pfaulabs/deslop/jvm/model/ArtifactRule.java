@@ -34,14 +34,14 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
         if (alwaysActive) {
             return true;
         }
-        if (externalArtifacts != null) {
+        if (externalArtifacts != null && !artifacts.isEmpty()) {
             for (var art : externalArtifacts) {
                 if (art != null && matchesArtifact(art)) {
                     return true;
                 }
             }
         }
-        if (classpathJarNames != null) {
+        if (classpathJarNames != null && !jarPrefixes.isEmpty()) {
             for (var jar : classpathJarNames) {
                 if (jar == null) {
                     continue;
@@ -64,17 +64,11 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
         }
         var secondColon = gav.indexOf(':', firstColon + 1);
         var groupArtifact = secondColon > firstColon ? gav.substring(0, secondColon) : gav;
-        var group = gav.substring(0, firstColon);
-        for (var spec : artifacts) {
-            if (spec.endsWith(":*")) {
-                if (group.equals(spec.substring(0, spec.length() - 2))) {
-                    return true;
-                }
-            } else if (groupArtifact.equals(spec)) {
-                return true;
-            }
+        if (artifacts.contains(groupArtifact)) {
+            return true;
         }
-        return false;
+        var group = gav.substring(0, firstColon);
+        return artifacts.contains(group + ":*");
     }
 
     private static Set<String> sortedUnmodifiable(Set<String> in, boolean lowercase) {
@@ -83,10 +77,10 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
         }
         var sorted = new TreeSet<String>();
         for (var item : in) {
-            if (item != null) {
+            if (item != null && !item.isEmpty()) {
                 sorted.add(lowercase ? item.toLowerCase(Locale.ROOT) : item);
             }
         }
-        return Collections.unmodifiableSet(sorted);
+        return sorted.isEmpty() ? Set.of() : Collections.unmodifiableSet(sorted);
     }
 }

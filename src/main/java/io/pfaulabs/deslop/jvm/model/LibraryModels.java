@@ -1,28 +1,19 @@
 package io.pfaulabs.deslop.jvm.model;
 
-import io.pfaulabs.deslop.jvm.toml.TomlReader;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystems;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
+import io.pfaulabs.deslop.jvm.internal.FrozenCollections;
 import java.nio.file.Path;
-import java.nio.file.PathMatcher;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.regex.PatternSyntaxException;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -40,43 +31,9 @@ import lombok.experimental.Accessors;
  */
 @Getter
 @Accessors(fluent = true)
+@EqualsAndHashCode
+@ToString
 public final class LibraryModels {
-    private static final String MODELS_RESOURCE_PREFIX = "/io/pfaulabs/deslop/jvm/models/";
-    private static final String INDEX_RESOURCE = MODELS_RESOURCE_PREFIX + "index.txt";
-    private static final Set<String> SKIPPED_WALK_DIRS = Set.of(".git", "build", ".gradle", "node_modules");
-
-    private static final Map<String, Set<String>> KNOWN_LIST_KEYS = Map.of(
-            "roots", Set.of(
-                    "entry_annotations", "instantiated_annotations", "binding_annotations",
-                    "entry_supertypes", "member_ref_attributes", "expr_ref_attributes"
-            ),
-            "reflection", Set.of(
-                    "payload_param_annotations", "instantiated_supertypes",
-                    "serializer_type_annotations", "proxy_type_annotations"
-            ),
-            "config", Set.of(
-                    "annotations", "field_annotations", "named_component_annotations",
-                    "property_ref_annotations"
-            ),
-            "boilerplate", Set.of(
-                    "entity_annotations", "bean_annotations", "field_di_annotations", "resource_types"
-            ),
-            "async", Set.of(
-                    "blocking_calls", "non_blocking_calls", "reactive_types",
-                    "async_callback_owners", "async_handler_supertypes",
-                    "offload_methods", "scheduler_methods", "blocking_schedulers"
-            ),
-            "time_in_test", Set.of("clocks", "sleep"),
-            "test", Set.of("mock_annotations", "member_ref_annotations"),
-            "annotations", Set.of("inert_packages", "inert_annotations", "lifecycle_annotations")
-    );
-
-    private static final Map<String, Set<String>> KNOWN_BOOL_KEYS = Map.of(
-            "roots", Set.of("di_container"),
-            "reflection", Set.of("reflective_serializer")
-    );
-
-    private static volatile Map<String, ParsedPack> cachedBuiltinPacks;
 
     /**
      * Entry-point and framework root model rules.
@@ -97,7 +54,19 @@ public final class LibraryModels {
             Map<String, Set<String>> memberRefAttributes,
             Map<String, Set<String>> exprRefAttributes,
             List<ArtifactRule> diContainerRules
-    ) {}
+    ) {
+        /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
+        public Roots {
+            entryAnnotations = entryAnnotations != null ? entryAnnotations : FqMatcher.EMPTY;
+            instantiatedAnnotations = instantiatedAnnotations != null ? instantiatedAnnotations : FqMatcher.EMPTY;
+            bindingAnnotations = bindingAnnotations != null ? bindingAnnotations : FqMatcher.EMPTY;
+            entrySupertypes = entrySupertypes != null ? entrySupertypes : FqMatcher.EMPTY;
+            memberRefAttributes = FrozenCollections.nestedSortedSetMap(memberRefAttributes);
+            exprRefAttributes = FrozenCollections.nestedSortedSetMap(exprRefAttributes);
+            diContainerRules = diContainerRules == null || diContainerRules.isEmpty()
+                    ? List.of() : List.copyOf(diContainerRules);
+        }
+    }
 
     /**
      * Reflective serialization and proxy model rules.
@@ -114,7 +83,17 @@ public final class LibraryModels {
             FqMatcher serializerTypeAnnotations,
             FqMatcher proxyTypeAnnotations,
             List<ArtifactRule> reflectiveSerializerRules
-    ) {}
+    ) {
+        /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
+        public Reflection {
+            payloadParamAnnotations = FrozenCollections.sortedSet(payloadParamAnnotations);
+            instantiatedSupertypes = FrozenCollections.sortedSet(instantiatedSupertypes);
+            serializerTypeAnnotations = serializerTypeAnnotations != null ? serializerTypeAnnotations : FqMatcher.EMPTY;
+            proxyTypeAnnotations = proxyTypeAnnotations != null ? proxyTypeAnnotations : FqMatcher.EMPTY;
+            reflectiveSerializerRules = reflectiveSerializerRules == null || reflectiveSerializerRules.isEmpty()
+                    ? List.of() : List.copyOf(reflectiveSerializerRules);
+        }
+    }
 
     /**
      * Configuration binding model rules.
@@ -129,7 +108,15 @@ public final class LibraryModels {
             Set<String> fieldAnnotations,
             Set<String> namedComponentAnnotations,
             Set<String> propertyRefAnnotations
-    ) {}
+    ) {
+        /** Canonical constructor normalizing sets to deterministic unmodifiable sorted sets. */
+        public ConfigSection {
+            annotations = FrozenCollections.sortedSet(annotations);
+            fieldAnnotations = FrozenCollections.sortedSet(fieldAnnotations);
+            namedComponentAnnotations = FrozenCollections.sortedSet(namedComponentAnnotations);
+            propertyRefAnnotations = FrozenCollections.sortedSet(propertyRefAnnotations);
+        }
+    }
 
     /**
      * Entity, bean, field-DI, and stateful resource model rules.
@@ -144,16 +131,27 @@ public final class LibraryModels {
             Set<String> beanAnnotations,
             Set<String> fieldDiAnnotations,
             FqMatcher resourceTypes
-    ) {}
+    ) {
+        /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
+        public Boilerplate {
+            entityAnnotations = FrozenCollections.sortedSet(entityAnnotations);
+            beanAnnotations = FrozenCollections.sortedSet(beanAnnotations);
+            fieldDiAnnotations = FrozenCollections.sortedSet(fieldDiAnnotations);
+            resourceTypes = resourceTypes != null ? resourceTypes : FqMatcher.EMPTY;
+        }
+    }
 
     /**
      * Test framework model rules.
      *
      * @param mockAnnotations test mocking annotations
      */
-    public record TestSection(
-            Set<String> mockAnnotations
-    ) {}
+    public record TestSection(Set<String> mockAnnotations) {
+        /** Canonical constructor normalizing sets to deterministic unmodifiable sorted sets. */
+        public TestSection {
+            mockAnnotations = FrozenCollections.sortedSet(mockAnnotations);
+        }
+    }
 
     /**
      * Declarative inert and lifecycle annotation classification rules.
@@ -166,24 +164,12 @@ public final class LibraryModels {
             FqMatcher inertPackages,
             FqMatcher inertAnnotations,
             FqMatcher lifecycleAnnotations
-    ) {}
-
-    private record ParsedPack(
-            String name,
-            Set<String> artifacts,
-            Set<String> jarPrefixes,
-            Map<String, Map<String, Set<String>>> lists,
-            Map<String, Boolean> flags
     ) {
-        boolean hasAnyRules() {
-            for (var section : lists.values()) {
-                for (var vals : section.values()) {
-                    if (!vals.isEmpty()) {
-                        return true;
-                    }
-                }
-            }
-            return flags.values().stream().anyMatch(Boolean::booleanValue);
+        /** Canonical constructor defaulting null matchers to {@link FqMatcher#EMPTY}. */
+        public AnnotationsSection {
+            inertPackages = inertPackages != null ? inertPackages : FqMatcher.EMPTY;
+            inertAnnotations = inertAnnotations != null ? inertAnnotations : FqMatcher.EMPTY;
+            lifecycleAnnotations = lifecycleAnnotations != null ? lifecycleAnnotations : FqMatcher.EMPTY;
         }
     }
 
@@ -216,7 +202,7 @@ public final class LibraryModels {
         this.annotations = annotations;
         this.semanticModels = semanticModels;
         this.metaAnnotationMode = metaAnnotationMode;
-        this.activePackNames = Collections.unmodifiableSet(new TreeSet<>(activePackNames));
+        this.activePackNames = FrozenCollections.sortedSet(activePackNames);
     }
 
     /**
@@ -231,12 +217,7 @@ public final class LibraryModels {
             Collection<String> externalArtifacts,
             Collection<String> classpathJarNames
     ) {
-        for (var rule : reflection.reflectiveSerializerRules()) {
-            if (rule.matches(externalArtifacts, classpathJarNames)) {
-                return true;
-            }
-        }
-        return false;
+        return matchesAny(reflection.reflectiveSerializerRules(), externalArtifacts, classpathJarNames);
     }
 
     /**
@@ -251,12 +232,7 @@ public final class LibraryModels {
             Collection<String> externalArtifacts,
             Collection<String> classpathJarNames
     ) {
-        for (var rule : roots.diContainerRules()) {
-            if (rule.matches(externalArtifacts, classpathJarNames)) {
-                return true;
-            }
-        }
-        return false;
+        return matchesAny(roots.diContainerRules(), externalArtifacts, classpathJarNames);
     }
 
     /**
@@ -265,7 +241,7 @@ public final class LibraryModels {
      * @return sorted set of built-in pack names
      */
     public static Set<String> builtinPackNames() {
-        return Collections.unmodifiableSet(new TreeSet<>(loadBuiltinPacks().keySet()));
+        return Collections.unmodifiableSet(new TreeSet<>(ModelPackLoader.loadBuiltinPacks().keySet()));
     }
 
     /**
@@ -279,10 +255,10 @@ public final class LibraryModels {
         if (disableModels == null || disableModels.isEmpty()) {
             return Set.of();
         }
-        var builtins = loadBuiltinPacks();
+        var builtins = ModelPackLoader.loadBuiltinPacks();
         var disabled = new TreeSet<String>();
         for (var raw : disableModels) {
-            var norm = normalizePackName(raw);
+            var norm = ModelPackLoader.normalizePackName(raw);
             if (!builtins.containsKey(norm)) {
                 throw new ModelException(source + ": unknown model pack `" + raw
                         + "` in disable_models; known packs: " + String.join(", ", builtins.keySet()));
@@ -314,7 +290,7 @@ public final class LibraryModels {
             MetaAnnotationMode mode
     ) {
         var resolvedMode = mode != null ? mode : MetaAnnotationMode.ALL;
-        var builtins = loadBuiltinPacks();
+        var builtins = ModelPackLoader.loadBuiltinPacks();
         var disabled = resolveDisabledPacks(disabledPacks, "configuration");
 
         var acc = new Accumulator();
@@ -330,9 +306,9 @@ public final class LibraryModels {
         if (modelFiles != null && !modelFiles.isEmpty()) {
             var loadedFiles = new LinkedHashSet<Path>();
             for (var spec : modelFiles) {
-                for (var file : resolveModelFiles(projectRoot, spec)) {
+                for (var file : ModelPackLoader.resolveModelFiles(projectRoot, spec)) {
                     if (loadedFiles.add(file)) {
-                        acc.mergePack(parseModelFile(readUtf8(file), file.toString()));
+                        acc.mergePack(ModelPackLoader.parseModelFile(ModelPackLoader.readUtf8(file), file.toString()));
                     }
                 }
             }
@@ -341,10 +317,8 @@ public final class LibraryModels {
         var hasInlineLists = inlineModels != null && !inlineModels.isEmpty();
         var hasInlineFlags = inlineModelFlags != null && !inlineModelFlags.isEmpty();
         if (hasInlineLists || hasInlineFlags) {
-            var listsToMerge = hasInlineLists ? inlineModels : Map.<String, Map<String, List<String>>>of();
-            var flagsToMerge = hasInlineFlags ? inlineModelFlags : Map.<String, Boolean>of();
-            validateInlineModels(listsToMerge, flagsToMerge);
-            acc.merge(listsToMerge, flagsToMerge, new ArtifactRule(Set.of(), Set.of(), true));
+            ModelSchema.validateInlineModels(inlineModels, inlineModelFlags);
+            acc.merge(inlineModels, inlineModelFlags, new ArtifactRule(Set.of(), Set.of(), true));
         }
 
         return acc.build(resolvedMode, activePacks);
@@ -357,7 +331,7 @@ public final class LibraryModels {
      * @return {@code true} if valid
      */
     public static boolean isKnownModelSection(String section) {
-        return section != null && KNOWN_LIST_KEYS.containsKey(section);
+        return ModelSchema.isKnownModelSection(section);
     }
 
     /**
@@ -368,8 +342,7 @@ public final class LibraryModels {
      * @return {@code true} if valid boolean key
      */
     public static boolean isKnownBoolKey(String section, String key) {
-        var allowed = section != null ? KNOWN_BOOL_KEYS.get(section) : null;
-        return allowed != null && key != null && allowed.contains(key);
+        return ModelSchema.isKnownBoolKey(section, key);
     }
 
     /**
@@ -380,223 +353,20 @@ public final class LibraryModels {
      * @return {@code true} if valid list key
      */
     public static boolean isKnownListKey(String section, String key) {
-        var allowed = section != null ? KNOWN_LIST_KEYS.get(section) : null;
-        return allowed != null && key != null && allowed.contains(key);
+        return ModelSchema.isKnownListKey(section, key);
     }
 
-    private static void validateInlineModels(
-            Map<String, Map<String, List<String>>> inlineModels,
-            Map<String, Boolean> inlineFlags
+    private static boolean matchesAny(
+            List<ArtifactRule> rules,
+            Collection<String> externalArtifacts,
+            Collection<String> classpathJarNames
     ) {
-        for (var sec : inlineModels.entrySet()) {
-            var section = sec.getKey();
-            if (!isKnownModelSection(section)) {
-                throw new ModelException("inline models: unknown model section `[" + section + "]`");
-            }
-            for (var key : sec.getValue().keySet()) {
-                if (!isKnownListKey(section, key)) {
-                    throw new ModelException("inline models: unknown key `" + key + "` in `[" + section + "]`");
-                }
+        for (var rule : rules) {
+            if (rule.matches(externalArtifacts, classpathJarNames)) {
+                return true;
             }
         }
-        for (var flagKey : inlineFlags.keySet()) {
-            var dot = flagKey.indexOf('.');
-            if (dot <= 0 || dot >= flagKey.length() - 1) {
-                throw new ModelException("inline models: invalid flag key `" + flagKey + "`");
-            }
-            var section = flagKey.substring(0, dot);
-            var key = flagKey.substring(dot + 1);
-            if (!isKnownModelSection(section)) {
-                throw new ModelException("inline models: unknown model section `[" + section + "]`");
-            }
-            if (!isKnownBoolKey(section, key)) {
-                throw new ModelException("inline models: unknown boolean key `" + key + "` in `[" + section + "]`");
-            }
-        }
-    }
-
-    private static String normalizePackName(String raw) {
-        if (raw == null) {
-            return "";
-        }
-        return raw.trim().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-
-    private static Map<String, ParsedPack> loadBuiltinPacks() {
-        var cached = cachedBuiltinPacks;
-        if (cached != null) {
-            return cached;
-        }
-        var indexText = readResource(INDEX_RESOURCE);
-        var packs = new TreeMap<String, ParsedPack>();
-        for (var rawLine : indexText.split("\n")) {
-            var fileName = rawLine.trim();
-            if (fileName.isEmpty()) {
-                continue;
-            }
-            var toml = readResource(MODELS_RESOURCE_PREFIX + fileName);
-            var pack = parseModelFile(toml, "built-in model `" + fileName + "`");
-            if (pack.name() == null || pack.name().isEmpty()) {
-                throw new ModelException("built-in model `" + fileName + "` must declare `[library]` with `name`");
-            }
-            if (!pack.hasAnyRules()) {
-                throw new ModelException("built-in model `" + fileName + "` has no rules");
-            }
-            packs.put(normalizePackName(pack.name()), pack);
-        }
-        if (packs.isEmpty()) {
-            throw new ModelException("no built-in library models found in " + INDEX_RESOURCE);
-        }
-        var unmodifiable = Collections.unmodifiableMap(packs);
-        cachedBuiltinPacks = unmodifiable;
-        return unmodifiable;
-    }
-
-    private static String readResource(String path) {
-        try (var in = LibraryModels.class.getResourceAsStream(path)) {
-            if (in == null) {
-                throw new ModelException("missing bundled resource: " + path);
-            }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new ModelException("cannot read bundled resource " + path + ": " + e.getMessage(), e);
-        }
-    }
-
-    private static String readUtf8(Path file) {
-        try {
-            return Files.readString(file, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new ModelException("cannot read model file `" + file + "`: " + e.getMessage(), e);
-        }
-    }
-
-    private static List<Path> resolveModelFiles(Path projectRoot, String spec) {
-        if (spec == null || spec.isBlank()) {
-            throw new ModelException("empty path in models.files");
-        }
-        var hasGlob = spec.indexOf('*') >= 0
-                || spec.indexOf('?') >= 0
-                || spec.indexOf('[') >= 0
-                || spec.indexOf('{') >= 0;
-        if (!hasGlob) {
-            final Path rawPath;
-            try {
-                rawPath = Path.of(spec);
-            } catch (InvalidPathException e) {
-                throw new ModelException("invalid model file path `" + spec + "`: " + e.getMessage(), e);
-            }
-            var resolved = rawPath.isAbsolute() || projectRoot == null
-                    ? rawPath.toAbsolutePath().normalize()
-                    : projectRoot.resolve(rawPath).toAbsolutePath().normalize();
-            if (!Files.isRegularFile(resolved)) {
-                throw new ModelException("cannot read model file `" + resolved + "`: file does not exist");
-            }
-            return List.of(resolved);
-        }
-        var root = (projectRoot != null ? projectRoot : Path.of(".")).toAbsolutePath().normalize();
-        final PathMatcher matcher;
-        try {
-            matcher = FileSystems.getDefault().getPathMatcher("glob:" + spec.replace('\\', '/'));
-        } catch (PatternSyntaxException | InvalidPathException e) {
-            throw new ModelException("invalid model file pattern `" + spec + "`: " + e.getMessage(), e);
-        }
-        var matches = new ArrayList<Path>();
-        try {
-            Files.walkFileTree(root, new SimpleFileVisitor<>() {
-                @Override
-                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                    if (!dir.equals(root)) {
-                        var name = dir.getFileName();
-                        if (name != null && SKIPPED_WALK_DIRS.contains(name.toString())) {
-                            return FileVisitResult.SKIP_SUBTREE;
-                        }
-                    }
-                    return FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                    if (attrs.isRegularFile()) {
-                        var rel = Path.of(root.relativize(file).toString().replace('\\', '/'));
-                        if (matcher.matches(rel)) {
-                            matches.add(file.toAbsolutePath().normalize());
-                        }
-                    }
-                    return FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult visitFileFailed(Path file, IOException exc) {
-                    return FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult postVisitDirectory(Path dir, IOException exc) {
-                    return FileVisitResult.CONTINUE;
-                }
-            });
-        } catch (IOException e) {
-            throw new ModelException("cannot scan model files `" + spec + "`: " + e.getMessage(), e);
-        }
-        matches.sort(Path::compareTo);
-        if (matches.isEmpty()) {
-            throw new ModelException("model file pattern `" + spec + "` matched no files under " + root);
-        }
-        return matches;
-    }
-
-    private static ParsedPack parseModelFile(String text, String source) {
-        String name = null;
-        var artifacts = new TreeSet<String>();
-        var jarPrefixes = new TreeSet<String>();
-        var lists = new TreeMap<String, Map<String, Set<String>>>();
-        var flags = new TreeMap<String, Boolean>();
-
-        for (var entry : TomlReader.readEntries(text, source)) {
-            var table = entry.table();
-            var key = entry.key();
-            if (table.isEmpty()) {
-                throw new ModelException(source + ":" + entry.line()
-                        + ": unexpected top-level key `" + key + "` in model file (expected a `[section]` header)");
-            }
-            if ("library".equals(table)) {
-                switch (key) {
-                    case "name" -> name = TomlReader.parseString(entry.rawValue(), source, entry.line());
-                    case "artifacts" -> artifacts.addAll(TomlReader.parseStringList(entry.rawValue(), source, entry.line()));
-                    case "jar_prefixes" -> {
-                        for (var jp : TomlReader.parseStringList(entry.rawValue(), source, entry.line())) {
-                            jarPrefixes.add(jp.toLowerCase(Locale.ROOT));
-                        }
-                    }
-                    default -> throw new ModelException(source + ":" + entry.line()
-                            + ": unknown key `" + key + "` in `[library]`");
-                }
-                continue;
-            }
-            if (!isKnownModelSection(table)) {
-                throw new ModelException(source + ":" + entry.line() + ": unknown model section `[" + table + "]`");
-            }
-            if (isKnownBoolKey(table, key)) {
-                flags.put(table + "." + key, TomlReader.parseBool(entry.rawValue(), source, entry.line()));
-            } else if (isKnownListKey(table, key)) {
-                var vals = TomlReader.parseStringList(entry.rawValue(), source, entry.line());
-                lists.computeIfAbsent(table, k -> new TreeMap<>())
-                        .computeIfAbsent(key, k -> new TreeSet<>())
-                        .addAll(vals);
-            } else {
-                throw new ModelException(source + ":" + entry.line()
-                        + ": unknown key `" + key + "` in `[" + table + "]`");
-            }
-        }
-        return new ParsedPack(name, artifacts, jarPrefixes, lists, flags);
-    }
-
-    private static Set<String> unmodifiableSorted(Set<String> in) {
-        if (in.isEmpty()) {
-            return Set.of();
-        }
-        return Collections.unmodifiableSet(new TreeSet<>(in));
+        return false;
     }
 
     private static final class Accumulator {
@@ -604,9 +374,9 @@ public final class LibraryModels {
         private final List<ArtifactRule> reflectiveSerializerRules = new ArrayList<>();
         private final List<ArtifactRule> diContainerRules = new ArrayList<>();
 
-        void mergePack(ParsedPack pack) {
-            var hasFlag = Boolean.TRUE.equals(pack.flags().get("reflection.reflective_serializer"))
-                    || Boolean.TRUE.equals(pack.flags().get("roots.di_container"));
+        void mergePack(ModelPackLoader.ParsedPack pack) {
+            var hasFlag = Boolean.TRUE.equals(pack.flags().get(ModelSchema.REFLECTIVE_SERIALIZER))
+                    || Boolean.TRUE.equals(pack.flags().get(ModelSchema.DI_CONTAINER));
             ArtifactRule rule = null;
             if (hasFlag) {
                 var scoped = !pack.artifacts().isEmpty() || !pack.jarPrefixes().isEmpty();
@@ -620,17 +390,30 @@ public final class LibraryModels {
                 Map<String, Boolean> srcFlags,
                 ArtifactRule flagRule
         ) {
-            for (var sec : srcLists.entrySet()) {
-                var dstSec = lists.computeIfAbsent(sec.getKey(), k -> new TreeMap<>());
-                for (var e : sec.getValue().entrySet()) {
-                    dstSec.computeIfAbsent(e.getKey(), k -> new TreeSet<>()).addAll(e.getValue());
+            if (srcLists != null) {
+                for (var sec : srcLists.entrySet()) {
+                    if (sec.getKey() == null || sec.getValue() == null) {
+                        continue;
+                    }
+                    var dstSec = lists.computeIfAbsent(sec.getKey(), k -> new TreeMap<>());
+                    for (var e : sec.getValue().entrySet()) {
+                        if (e.getKey() == null || e.getValue() == null) {
+                            continue;
+                        }
+                        var dst = dstSec.computeIfAbsent(e.getKey(), k -> new TreeSet<>());
+                        for (var val : e.getValue()) {
+                            if (val != null) {
+                                dst.add(val);
+                            }
+                        }
+                    }
                 }
             }
-            if (flagRule != null) {
-                if (Boolean.TRUE.equals(srcFlags.get("reflection.reflective_serializer"))) {
+            if (flagRule != null && srcFlags != null) {
+                if (Boolean.TRUE.equals(srcFlags.get(ModelSchema.REFLECTIVE_SERIALIZER))) {
                     reflectiveSerializerRules.add(flagRule);
                 }
-                if (Boolean.TRUE.equals(srcFlags.get("roots.di_container"))) {
+                if (Boolean.TRUE.equals(srcFlags.get(ModelSchema.DI_CONTAINER))) {
                     diContainerRules.add(flagRule);
                 }
             }
@@ -655,30 +438,28 @@ public final class LibraryModels {
                     FqMatcher.compile(get("roots", "entry_supertypes")),
                     compileAttrSpecs(memberRefSpecs),
                     compileAttrSpecs(get("roots", "expr_ref_attributes")),
-                    List.copyOf(diContainerRules)
+                    diContainerRules
             );
             var reflection = new Reflection(
-                    unmodifiableSorted(get("reflection", "payload_param_annotations")),
-                    unmodifiableSorted(get("reflection", "instantiated_supertypes")),
+                    get("reflection", "payload_param_annotations"),
+                    get("reflection", "instantiated_supertypes"),
                     FqMatcher.compile(get("reflection", "serializer_type_annotations")),
                     FqMatcher.compile(get("reflection", "proxy_type_annotations")),
-                    List.copyOf(reflectiveSerializerRules)
+                    reflectiveSerializerRules
             );
             var config = new ConfigSection(
-                    unmodifiableSorted(get("config", "annotations")),
-                    unmodifiableSorted(get("config", "field_annotations")),
-                    unmodifiableSorted(get("config", "named_component_annotations")),
-                    unmodifiableSorted(get("config", "property_ref_annotations"))
+                    get("config", "annotations"),
+                    get("config", "field_annotations"),
+                    get("config", "named_component_annotations"),
+                    get("config", "property_ref_annotations")
             );
             var boilerplate = new Boilerplate(
-                    unmodifiableSorted(get("boilerplate", "entity_annotations")),
-                    unmodifiableSorted(get("boilerplate", "bean_annotations")),
-                    unmodifiableSorted(get("boilerplate", "field_di_annotations")),
+                    get("boilerplate", "entity_annotations"),
+                    get("boilerplate", "bean_annotations"),
+                    get("boilerplate", "field_di_annotations"),
                     FqMatcher.compile(get("boilerplate", "resource_types"))
             );
-            var test = new TestSection(
-                    unmodifiableSorted(get("test", "mock_annotations"))
-            );
+            var test = new TestSection(get("test", "mock_annotations"));
             var annotations = new AnnotationsSection(
                     FqMatcher.compile(get("annotations", "inert_packages")),
                     FqMatcher.compile(get("annotations", "inert_annotations")),
@@ -713,11 +494,7 @@ public final class LibraryModels {
                     map.computeIfAbsent(spec.trim(), k -> new TreeSet<>()).add("*");
                 }
             }
-            var out = new TreeMap<String, Set<String>>();
-            for (var e : map.entrySet()) {
-                out.put(e.getKey(), Collections.unmodifiableSet(e.getValue()));
-            }
-            return Collections.unmodifiableMap(out);
+            return map;
         }
     }
 }

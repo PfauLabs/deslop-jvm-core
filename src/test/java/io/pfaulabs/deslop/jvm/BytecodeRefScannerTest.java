@@ -179,6 +179,23 @@ final class BytecodeRefScannerTest {
         assertThat(result.implementorsBySuperFq()).isEmpty();
     }
 
+    @Test
+    void skipsClassfileWithTruncatedTwoSlotConstantPoolEntry(@TempDir Path dir) throws IOException {
+        var buf = new ByteArrayOutputStream();
+        try (var out = new DataOutputStream(buf)) {
+            out.writeInt(0xCAFEBABE);
+            out.writeShort(0);
+            out.writeShort(61);
+            out.writeShort(2); // count = 2, only slot 1 exists; TAG_LONG at slot 1 requires slot 2
+            out.writeByte(5);  // TAG_LONG
+            out.writeLong(42L);
+        }
+        Files.write(dir.resolve("TruncatedLong.class"), buf.toByteArray());
+
+        var result = BytecodeRefScanner.scanDirs(List.of(dir));
+        assertThat(result.scannedOtherBytecode()).isFalse();
+    }
+
     private static byte[] buildSyntheticInvokeDynamicClass(String thisInternal, List<String[]> indyEntries)
             throws IOException {
         var buf = new ByteArrayOutputStream();

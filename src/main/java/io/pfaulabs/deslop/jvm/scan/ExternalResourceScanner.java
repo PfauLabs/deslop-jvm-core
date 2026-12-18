@@ -1,11 +1,11 @@
 package io.pfaulabs.deslop.jvm.scan;
 
+import io.pfaulabs.deslop.jvm.internal.FrozenCollections;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet; // determinism: lookup only
 import java.util.List;
 import java.util.Locale;
@@ -60,7 +60,15 @@ public final class ExternalResourceScanner {
             Set<String> resourceFqNames,
             Set<String> otherLangIdentifiers,
             Map<String, Set<String>> graphqlTypeFields
-    ) {}
+    ) {
+        /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
+        public ScanResult {
+            serviceProviders = FrozenCollections.sortedSet(serviceProviders);
+            resourceFqNames = FrozenCollections.sortedSet(resourceFqNames);
+            otherLangIdentifiers = FrozenCollections.sortedSet(otherLangIdentifiers);
+            graphqlTypeFields = FrozenCollections.nestedSortedSetMap(graphqlTypeFields);
+        }
+    }
 
     /**
      * Scans resource directories and sibling-language source directories deterministically using
@@ -83,7 +91,7 @@ public final class ExternalResourceScanner {
      *
      * @param resourceDirs resource directories to scan (may be {@code null} or empty)
      * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
-     * @param otherLangExtensions lowercase filename extensions (including leading dot) to treat as sibling-language sources
+     * @param otherLangExtensions filename extensions (case-insensitive, including leading dot) to treat as sibling-language sources
      * @return immutable deterministic {@link ScanResult}
      */
     public static ScanResult scan(
@@ -95,45 +103,17 @@ public final class ExternalResourceScanner {
         var resourceFqNames = new TreeSet<String>();
         var otherLangIdentBuf = new HashSet<String>();
         var graphqlTypeFields = new TreeMap<String, Set<String>>();
-        var siblingExts = (otherLangExtensions == null || otherLangExtensions.isEmpty())
-                ? Set.<String>of()
-                : otherLangExtensions;
+        var siblingExts = normalizeExtensions(otherLangExtensions);
 
-        if (resourceDirs != null && !resourceDirs.isEmpty()) {
-            var sortedResDirs = new TreeSet<Path>();
-            for (var dir : resourceDirs) {
-                if (dir != null) {
-                    sortedResDirs.add(dir.toAbsolutePath().normalize());
-                }
-            }
-            for (var dir : sortedResDirs) {
-                scanResourceDir(dir, resourceFqNames, serviceProviders, graphqlTypeFields);
-            }
+        for (var dir : normalizeSortedDirs(resourceDirs)) {
+            scanResourceDir(dir, resourceFqNames, serviceProviders, graphqlTypeFields);
         }
-
-        if (otherSourceDirs != null && !otherSourceDirs.isEmpty() && !siblingExts.isEmpty()) {
-            var sortedOtherDirs = new TreeSet<Path>();
-            for (var dir : otherSourceDirs) {
-                if (dir != null) {
-                    sortedOtherDirs.add(dir.toAbsolutePath().normalize());
-                }
-            }
-            for (var dir : sortedOtherDirs) {
+        if (!siblingExts.isEmpty()) {
+            for (var dir : normalizeSortedDirs(otherSourceDirs)) {
                 scanOtherSourceDir(dir, siblingExts, otherLangIdentBuf, resourceFqNames);
             }
         }
-
-        var otherLangIdentifiers = new TreeSet<>(otherLangIdentBuf);
-        var frozenGraphql = new TreeMap<String, Set<String>>();
-        for (var e : graphqlTypeFields.entrySet()) {
-            frozenGraphql.put(e.getKey(), Collections.unmodifiableSet(e.getValue()));
-        }
-        return new ScanResult(
-                Collections.unmodifiableSet(serviceProviders),
-                Collections.unmodifiableSet(resourceFqNames),
-                Collections.unmodifiableSet(otherLangIdentifiers),
-                Collections.unmodifiableMap(frozenGraphql)
-        );
+        return new ScanResult(serviceProviders, resourceFqNames, otherLangIdentBuf, graphqlTypeFields);
     }
 
     /**
@@ -175,9 +155,9 @@ public final class ExternalResourceScanner {
     }
 
     /**
-     * Comment-aware single-pass scan of JVM-language source text (Java, Kotlin, Groovy, Scala)
-     * that adds code and string-literal identifiers into {@code out} while skipping {@code //}
-     * line comments and block comments ({@code /*} ... <code>*&#47;</code>).
+     * Comment-aware scan of JVM-language source text (Java, Kotlin, Groovy, Scala) that adds code
+     * and string-literal identifiers into {@code out} while skipping {@code //} line comments and
+     * block comments ({@code /*} ... <code>*&#47;</code>).
      *
      * @param content source file text
      * @param out mutable destination set
@@ -186,45 +166,34 @@ public final class ExternalResourceScanner {
         if (content == null || content.isEmpty()) {
             return;
         }
-        var len = content.length();
-        var i = 0;
-        while (i < len) {
-            var c = content.charAt(i);
-            if (c == '/' && i + 1 < len) {
-                var next = content.charAt(i + 1);
-                if (next == '/') {
-                    var nl = content.indexOf('\n', i + 2);
-                    i = nl < 0 ? len : nl + 1;
-                    continue;
-                }
-                if (next == '*') {
-                    var end = content.indexOf("*/", i + 2);
-                    i = end < 0 ? len : end + 2;
-                    continue;
-                }
-                i++;
-            } else if (c == '"' && i + 2 < len && content.charAt(i + 1) == '"' && content.charAt(i + 2) == '"') {
-                var end = tripleQuotedEnd(content, i);
-                scanPlainIdentifiers(content, i + 3, end, out);
-                i = Math.min(end + 3, len);
-            } else if (c == '"' || c == '\'') {
-                var end = quotedLiteralEnd(content, i);
-                scanPlainIdentifiers(content, i + 1, end, out);
-                i = end;
-            } else if (Character.isJavaIdentifierStart(c)) {
-                var start = i++;
-                while (i < len && Character.isJavaIdentifierPart(content.charAt(i))) {
-                    i++;
-                }
-                out.add(content.substring(start, i));
-            } else if (Character.isJavaIdentifierPart(c)) {
-                while (i < len && Character.isJavaIdentifierPart(content.charAt(i))) {
-                    i++;
-                }
-            } else {
-                i++;
+        var withoutComments = stripCommentsPreservingStrings(content);
+        scanPlainIdentifiers(withoutComments, out);
+    }
+
+    private static Set<Path> normalizeSortedDirs(Collection<Path> dirs) {
+        if (dirs == null || dirs.isEmpty()) {
+            return Set.of();
+        }
+        var sorted = new TreeSet<Path>();
+        for (var dir : dirs) {
+            if (dir != null) {
+                sorted.add(dir.toAbsolutePath().normalize());
             }
         }
+        return sorted;
+    }
+
+    private static Set<String> normalizeExtensions(Set<String> extensions) {
+        if (extensions == null || extensions.isEmpty()) {
+            return Set.of();
+        }
+        var normalized = new TreeSet<String>();
+        for (var ext : extensions) {
+            if (ext != null && !ext.isEmpty()) {
+                normalized.add(ext.toLowerCase(Locale.ROOT));
+            }
+        }
+        return normalized;
     }
 
     private static List<Path> listRegularFiles(Path dir) {
@@ -262,36 +231,57 @@ public final class ExternalResourceScanner {
                 if (isGraphql) {
                     GraphqlSchemaScanner.scanContent(content, graphqlTypeFields);
                 } else if (isServiceFile) {
-                    serviceProviders.add(normalizeFqName(rel.substring("META-INF/services/".length())));
-                    for (var line : content.split("\n")) {
-                        var hash = line.indexOf('#');
-                        var clean = (hash >= 0 ? line.substring(0, hash) : line).trim();
-                        if (!clean.isEmpty()) {
-                            var normalized = normalizeFqName(clean);
-                            serviceProviders.add(normalized);
-                            fqNames.add(normalized);
-                        }
-                    }
+                    scanServiceFile(rel, content, fqNames, serviceProviders);
                 } else {
-                    var m = FQCN_PATTERN.matcher(content);
-                    while (m.find()) {
-                        var name = normalizeFqName(m.group(1));
-                        fqNames.add(name);
-                        if (isSpringRegistration) {
-                            serviceProviders.add(name);
-                        }
-                    }
-                    var km = RESOURCE_CLASS_KEY_PATTERN.matcher(content);
-                    while (km.find()) {
-                        var name = normalizeFqName(km.group(1));
-                        fqNames.add(name);
-                        if (isSpringRegistration) {
-                            serviceProviders.add(name);
-                        }
-                    }
+                    scanTextResource(content, isSpringRegistration, fqNames, serviceProviders);
                 }
             } catch (IOException ignored) {
                 // Skip unreadable or non-UTF-8 binary resources.
+            }
+        }
+    }
+
+    private static void scanServiceFile(
+            String rel,
+            String content,
+            Set<String> fqNames,
+            Set<String> serviceProviders
+    ) {
+        serviceProviders.add(normalizeFqName(rel.substring("META-INF/services/".length())));
+        content.lines().forEach(line -> {
+            var hash = line.indexOf('#');
+            var clean = (hash >= 0 ? line.substring(0, hash) : line).trim();
+            if (!clean.isEmpty()) {
+                var normalized = normalizeFqName(clean);
+                serviceProviders.add(normalized);
+                fqNames.add(normalized);
+            }
+        });
+    }
+
+    private static void scanTextResource(
+            String content,
+            boolean isSpringRegistration,
+            Set<String> fqNames,
+            Set<String> serviceProviders
+    ) {
+        extractPatternMatches(FQCN_PATTERN, content, isSpringRegistration, fqNames, serviceProviders);
+        extractPatternMatches(RESOURCE_CLASS_KEY_PATTERN, content, isSpringRegistration, fqNames, serviceProviders);
+    }
+
+    private static void extractPatternMatches(
+            Pattern pattern,
+            String content,
+            boolean isSpringRegistration,
+            Set<String> fqNames,
+            Set<String> serviceProviders
+    ) {
+        var m = pattern.matcher(content);
+        while (m.find()) {
+            var name = normalizeFqName(m.group(1));
+            fqNames.add(name);
+            if (isSpringRegistration) {
+                serviceProviders.add(name);
             }
         }
     }
@@ -309,11 +299,8 @@ public final class ExternalResourceScanner {
                 }
                 var content = Files.readString(file, StandardCharsets.UTF_8);
                 var withoutComments = stripCommentsPreservingStrings(content);
-                var fq = FQCN_PATTERN.matcher(withoutComments);
-                while (fq.find()) {
-                    fqNames.add(normalizeFqName(fq.group(1)));
-                }
-                scanSourceFileIdentifiers(content, idents);
+                scanTextForFqNames(withoutComments, fqNames);
+                scanPlainIdentifiers(withoutComments, idents);
             } catch (IOException ignored) {
                 // Skip unreadable or non-UTF-8 files.
             }
@@ -357,8 +344,9 @@ public final class ExternalResourceScanner {
         return sb.toString();
     }
 
-    private static void scanPlainIdentifiers(String text, int start, int end, Set<String> out) {
-        var i = start;
+    private static void scanPlainIdentifiers(String text, Set<String> out) {
+        var i = 0;
+        var end = text.length();
         while (i < end) {
             var c = text.charAt(i);
             if (Character.isJavaIdentifierStart(c)) {

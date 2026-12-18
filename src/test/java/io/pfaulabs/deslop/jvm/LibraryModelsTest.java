@@ -228,9 +228,63 @@ final class LibraryModelsTest {
         assertThat(MetaAnnotationMode.parse(null, "config")).isEqualTo(MetaAnnotationMode.ALL);
         assertThat(MetaAnnotationMode.parse("OFF", "config")).isEqualTo(MetaAnnotationMode.OFF);
         assertThat(LibraryModels.isKnownModelSection("annotations")).isTrue();
+        assertThat(LibraryModels.isKnownModelSection("roots")).isTrue();
+        assertThat(LibraryModels.isKnownModelSection("reflection")).isTrue();
+        assertThat(LibraryModels.isKnownModelSection(null)).isFalse();
+        assertThat(LibraryModels.isKnownModelSection("nonexistent")).isFalse();
         assertThat(LibraryModels.isKnownListKey("annotations", "inert_packages")).isTrue();
         assertThat(LibraryModels.isKnownBoolKey("reflection", "reflective_serializer")).isTrue();
         assertThat(LibraryModels.isKnownBoolKey("reflection", "nope")).isFalse();
+    }
+
+    @Test
+    void defaultLoadValueEqualityAndRecordsFreezeDefensively(@TempDir Path tempDir) throws IOException {
+        var first = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
+        var second = LibraryModels.load(null, null, null, null, null, MetaAnnotationMode.ALL);
+        assertThat(first).isEqualTo(second);
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
+        assertThat(first.toString()).contains("activePackNames=");
+
+        var mutableSet = new LinkedHashSet<String>();
+        mutableSet.add("demo.A");
+        mutableSet.add(null);
+        var testSection = new LibraryModels.TestSection(mutableSet);
+        mutableSet.add("demo.Mutated");
+        assertThat(testSection.mockAnnotations()).containsExactly("demo.A");
+        assertThatThrownBy(() -> testSection.mockAnnotations().add("demo.X"))
+                .isInstanceOf(UnsupportedOperationException.class);
+
+        var semanticWithNull = new SemanticModels(
+                mutableSet, null, null, null, null, null, null, null, null, null
+        );
+        assertThat(semanticWithNull.blockingCalls()).containsExactly("demo.A", "demo.Mutated");
+
+        // Absolute glob resolves cleanly; root-only glob fails fast
+        var absDir = tempDir.resolve("abs-models");
+        Files.createDirectories(absDir);
+        Files.writeString(absDir.resolve("extra.toml"), """
+                [roots]
+                entry_supertypes = ["demo.AbsGlobSpi"]
+                """);
+        var fromAbsGlob = LibraryModels.load(
+                null, null, List.of(absDir.toAbsolutePath() + "/*.toml"), null, null, null
+        );
+        assertThat(fromAbsGlob.roots().entrySupertypes().matches("demo.AbsGlobSpi")).isTrue();
+
+        assertThatThrownBy(() -> LibraryModels.load(null, null, List.of("/*.toml"), null, null, null))
+                .isInstanceOf(ModelException.class)
+                .hasMessageContaining("filesystem root");
+    }
+
+    @Test
+    void artifactRuleSkipsEmptyEntriesAndMatchesWildcardsWithoutAllocatingUnnecessarily() {
+        var emptyPrefixRule = new ArtifactRule(Set.of("", "com.example:*"), Set.of(""), false);
+        assertThat(emptyPrefixRule.artifacts()).containsExactly("com.example:*");
+        assertThat(emptyPrefixRule.jarPrefixes()).isEmpty();
+        assertThat(emptyPrefixRule.matches(List.of(), List.of("anything-1.0.jar"))).isFalse();
+        assertThat(emptyPrefixRule.matches(List.of("com.example:lib:1.0"), List.of())).isTrue();
+        assertThat(emptyPrefixRule.matches(List.of("com.example.sub:lib:1.0"), List.of())).isFalse();
+        assertThat(emptyPrefixRule.matches(List.of("no-colon"), List.of())).isFalse();
     }
 
     @Test
@@ -290,5 +344,17 @@ final class LibraryModelsTest {
         assertThatThrownBy(() -> TomlReader.parseBool("yes", "bad.toml", 4))
                 .isInstanceOf(TomlParseException.class)
                 .hasMessageContaining("bad.toml:4:");
+        assertThatThrownBy(() -> TomlReader.parseString(null, "bad.toml", 5))
+                .isInstanceOf(TomlParseException.class)
+                .hasMessageContaining("bad.toml:5:");
+        assertThatThrownBy(() -> TomlReader.parseStringList(null, "bad.toml", 6))
+                .isInstanceOf(TomlParseException.class)
+                .hasMessageContaining("bad.toml:6:");
+        assertThatThrownBy(() -> TomlReader.readEntries("[a] [b]\nk = \"v\"", "bad.toml"))
+                .isInstanceOf(TomlParseException.class)
+                .hasMessageContaining("malformed TOML table header");
+        assertThatThrownBy(() -> TomlReader.readEntries("items = [\n  \"one\",\n  \"two\"\n", "bad.toml"))
+                .isInstanceOf(TomlParseException.class)
+                .hasMessageContaining("unterminated array");
     }
 }

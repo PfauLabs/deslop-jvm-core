@@ -166,5 +166,32 @@ final class ExternalResourceScannerTest {
         assertThat(kotlinResult.otherLangIdentifiers())
                 .contains("Leftover", "deadMethod")
                 .doesNotContain("kotlinEntry", "liveFromKotlin");
+
+        // Uppercase extensions passed by callers are normalized once in scan()
+        var upperExtResult = ExternalResourceScanner.scan(
+                List.of(), List.of(root.resolve("src/main/java")), Set.of(".KT")
+        );
+        assertThat(upperExtResult.otherLangIdentifiers())
+                .contains("kotlinEntry", "liveFromKotlin")
+                .doesNotContain("Leftover");
+    }
+
+    @Test
+    void graphqlScannerSkipsDirectiveParensWithKeywordTypes() {
+        var gql = new TreeMap<String, Set<String>>();
+        GraphqlSchemaScanner.scanContent("""
+                directive @foo(arg: input, mode: type) on OBJECT | FIELD_DEFINITION
+                "Description with \\"escaped\\" quote"
+                \"\"\"
+                Block string with escaped \\\"\"\" quotes
+                type Fake { ignored: String }
+                \"\"\"
+                type Order @foo(arg: "x") {
+                    id: ID!
+                    total: Int!
+                }
+                """, gql);
+        assertThat(gql).containsOnlyKeys("Order");
+        assertThat(gql.get("Order")).containsExactly("id", "total");
     }
 }

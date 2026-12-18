@@ -3,10 +3,13 @@ package io.pfaulabs.deslop.jvm.model;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -15,17 +18,15 @@ import lombok.experimental.Accessors;
  */
 @Getter
 @Accessors(fluent = true)
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+@EqualsAndHashCode
+@ToString
 public final class FqMatcher {
     /** Empty matcher that matches nothing. */
     public static final FqMatcher EMPTY = new FqMatcher(Set.of(), List.of());
 
     private final Set<String> exact;
     private final List<String> prefixes;
-
-    private FqMatcher(Set<String> exact, List<String> prefixes) {
-        this.exact = exact;
-        this.prefixes = prefixes;
-    }
 
     /**
      * Compiles a collection of exact FQCNs and trailing-{@code *} wildcard specifications.
@@ -83,26 +84,5 @@ public final class FqMatcher {
             }
         }
         return false;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof FqMatcher other)) {
-            return false;
-        }
-        return exact.equals(other.exact) && prefixes.equals(other.prefixes);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(exact, prefixes);
-    }
-
-    @Override
-    public String toString() {
-        return "FqMatcher[exact=" + exact + ", prefixes=" + prefixes + "]";
     }
 }
