@@ -40,8 +40,7 @@ final class ModelPackLoader {
             Set<String> artifacts,
             Set<String> jarPrefixes,
             Map<String, Map<String, Set<String>>> lists,
-            Map<String, Boolean> flags
-    ) {
+            Map<String, Boolean> flags) {
         boolean hasAnyRules() {
             for (var section : lists.values()) {
                 for (var vals : section.values()) {
@@ -83,7 +82,8 @@ final class ModelPackLoader {
             }
             var normalized = normalizePackName(pack.name());
             if (packs.putIfAbsent(normalized, pack) != null) {
-                throw new ModelException("duplicate built-in model pack name `" + normalized + "` in `" + fileName + "`");
+                throw new ModelException(
+                        "duplicate built-in model pack name `" + normalized + "` in `" + fileName + "`");
             }
         }
         if (packs.isEmpty()) {
@@ -142,7 +142,9 @@ final class ModelPackLoader {
             }
             relativeGlob = normalizedSpec.substring(lastSlash + 1);
         } else {
-            root = (projectRoot != null ? projectRoot : Path.of(".")).toAbsolutePath().normalize();
+            root = (projectRoot != null ? projectRoot : Path.of("."))
+                    .toAbsolutePath()
+                    .normalize();
             relativeGlob = normalizedSpec;
         }
 
@@ -209,16 +211,19 @@ final class ModelPackLoader {
             var table = entry.table();
             var key = entry.key();
             if (table.isEmpty()) {
-                throw new ModelException(source + ":" + entry.line()
-                        + ": unexpected top-level key `" + key + "` in model file (expected a `[section]` header)");
+                throw new ModelException(source + ":" + entry.line() + ": unexpected top-level key `" + key
+                        + "` in model file (expected a `[section]` header)");
             }
             if ("library".equals(table)) {
                 switch (key) {
                     case "name" -> name = TomlReader.parseString(entry.rawValue(), source, entry.line());
-                    case "artifacts" -> artifacts.addAll(TomlReader.parseStringList(entry.rawValue(), source, entry.line()));
-                    case "jar_prefixes" -> jarPrefixes.addAll(TomlReader.parseStringList(entry.rawValue(), source, entry.line()));
-                    default -> throw new ModelException(source + ":" + entry.line()
-                            + ": unknown key `" + key + "` in `[library]`");
+                    case "artifacts" ->
+                        artifacts.addAll(TomlReader.parseStringList(entry.rawValue(), source, entry.line()));
+                    case "jar_prefixes" ->
+                        jarPrefixes.addAll(TomlReader.parseStringList(entry.rawValue(), source, entry.line()));
+                    default ->
+                        throw new ModelException(
+                                source + ":" + entry.line() + ": unknown key `" + key + "` in `[library]`");
                 }
                 continue;
             }
@@ -233,8 +238,8 @@ final class ModelPackLoader {
                         .computeIfAbsent(key, k -> new TreeSet<>())
                         .addAll(vals);
             } else {
-                throw new ModelException(source + ":" + entry.line()
-                        + ": unknown key `" + key + "` in `[" + table + "]`");
+                throw new ModelException(
+                        source + ":" + entry.line() + ": unknown key `" + key + "` in `[" + table + "]`");
             }
         }
         return new ParsedPack(name, artifacts, jarPrefixes, lists, flags);

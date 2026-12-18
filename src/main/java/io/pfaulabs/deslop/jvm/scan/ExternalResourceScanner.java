@@ -28,17 +28,26 @@ import org.jspecify.annotations.Nullable;
 @UtilityClass
 public final class ExternalResourceScanner {
     private static final long MAX_FILE_BYTES = 1024 * 1024;
-    private static final Pattern FQCN_PATTERN = Pattern.compile(
-            "\\b([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+(?:\\.[A-Z][A-Za-z0-9_$]*)+)\\b"
-    );
+    private static final Pattern FQCN_PATTERN =
+            Pattern.compile("\\b([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+(?:\\.[A-Z][A-Za-z0-9_$]*)+)\\b");
     private static final Pattern RESOURCE_CLASS_KEY_PATTERN = Pattern.compile(
             "(?i)\\b(?:main|main-class|class|className|implementation|entrypoint|bootstrapper|loader)\\b"
-                    + "\\s*[:=]\\s*[\"']?([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*(?:\\.[A-Z][A-Za-z0-9_$]*)+)[\"']?"
-    );
+                    + "\\s*[:=]\\s*[\"']?([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*(?:\\.[A-Z][A-Za-z0-9_$]*)+)[\"']?");
     private static final Set<String> TEXT_RESOURCE_EXTS = Set.of(
-            ".xml", ".yml", ".yaml", ".properties", ".json", ".conf", ".toml", ".txt",
-            ".imports", ".factories", ".cfg", ".jsp", ".ftl", ".html"
-    );
+            ".xml",
+            ".yml",
+            ".yaml",
+            ".properties",
+            ".json",
+            ".conf",
+            ".toml",
+            ".txt",
+            ".imports",
+            ".factories",
+            ".cfg",
+            ".jsp",
+            ".ftl",
+            ".html");
     private static final Set<String> GRAPHQL_EXTS = Set.of(".graphql", ".graphqls", ".gql");
     private static final Set<String> ALL_OTHER_LANG_EXTS = Set.of(".java", ".kt", ".kts", ".groovy", ".scala");
 
@@ -61,8 +70,7 @@ public final class ExternalResourceScanner {
             Set<String> serviceProviders,
             Set<String> resourceFqNames,
             Set<String> otherLangIdentifiers,
-            Map<String, Set<String>> graphqlTypeFields
-    ) {
+            Map<String, Set<String>> graphqlTypeFields) {
         /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
         public ScanResult {
             serviceProviders = FrozenCollections.sortedSet(serviceProviders);
@@ -83,10 +91,7 @@ public final class ExternalResourceScanner {
      * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
      * @return immutable deterministic {@link ScanResult}
      */
-    public static ScanResult scan(
-            @Nullable Collection<Path> resourceDirs,
-            @Nullable Collection<Path> otherSourceDirs
-    ) {
+    public static ScanResult scan(@Nullable Collection<Path> resourceDirs, @Nullable Collection<Path> otherSourceDirs) {
         return scan(resourceDirs, otherSourceDirs, ALL_OTHER_LANG_EXTS);
     }
 
@@ -102,8 +107,7 @@ public final class ExternalResourceScanner {
     public static ScanResult scan(
             @Nullable Collection<Path> resourceDirs,
             @Nullable Collection<Path> otherSourceDirs,
-            @Nullable Set<String> otherLangExtensions
-    ) {
+            @Nullable Set<String> otherLangExtensions) {
         var serviceProviders = new TreeSet<String>();
         var resourceFqNames = new TreeSet<String>();
         var otherLangIdentBuf = new HashSet<String>();
@@ -213,11 +217,7 @@ public final class ExternalResourceScanner {
     }
 
     private static void scanResourceDir(
-            Path dir,
-            Set<String> fqNames,
-            Set<String> serviceProviders,
-            Map<String, Set<String>> graphqlTypeFields
-    ) {
+            Path dir, Set<String> fqNames, Set<String> serviceProviders, Map<String, Set<String>> graphqlTypeFields) {
         for (var file : listRegularFiles(dir)) {
             var fileName = file.getFileName().toString();
             var rel = dir.relativize(file).toString().replace('\\', '/');
@@ -246,12 +246,7 @@ public final class ExternalResourceScanner {
         }
     }
 
-    private static void scanServiceFile(
-            String rel,
-            String content,
-            Set<String> fqNames,
-            Set<String> serviceProviders
-    ) {
+    private static void scanServiceFile(String rel, String content, Set<String> fqNames, Set<String> serviceProviders) {
         serviceProviders.add(normalizeFqName(rel.substring("META-INF/services/".length())));
         content.lines().forEach(line -> {
             var hash = line.indexOf('#');
@@ -265,11 +260,7 @@ public final class ExternalResourceScanner {
     }
 
     private static void scanTextResource(
-            String content,
-            boolean isSpringRegistration,
-            Set<String> fqNames,
-            Set<String> serviceProviders
-    ) {
+            String content, boolean isSpringRegistration, Set<String> fqNames, Set<String> serviceProviders) {
         extractPatternMatches(FQCN_PATTERN, content, isSpringRegistration, fqNames, serviceProviders);
         extractPatternMatches(RESOURCE_CLASS_KEY_PATTERN, content, isSpringRegistration, fqNames, serviceProviders);
     }
@@ -279,8 +270,7 @@ public final class ExternalResourceScanner {
             String content,
             boolean isSpringRegistration,
             Set<String> fqNames,
-            Set<String> serviceProviders
-    ) {
+            Set<String> serviceProviders) {
         var m = pattern.matcher(content);
         while (m.find()) {
             var name = normalizeFqName(m.group(1));
@@ -291,9 +281,7 @@ public final class ExternalResourceScanner {
         }
     }
 
-    private static void scanOtherSourceDir(
-            Path dir, Set<String> siblingExts, Set<String> idents, Set<String> fqNames
-    ) {
+    private static void scanOtherSourceDir(Path dir, Set<String> siblingExts, Set<String> idents, Set<String> fqNames) {
         for (var file : listRegularFiles(dir)) {
             if (!hasExtension(file.getFileName().toString(), siblingExts)) {
                 continue;

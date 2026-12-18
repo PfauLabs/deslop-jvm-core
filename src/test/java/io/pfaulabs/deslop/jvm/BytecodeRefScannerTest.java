@@ -1,6 +1,7 @@
 package io.pfaulabs.deslop.jvm;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import io.pfaulabs.deslop.jvm.bytecode.BytecodeRefScanner;
 import java.io.ByteArrayOutputStream;
@@ -65,12 +66,14 @@ final class BytecodeRefScannerTest {
                 }
                 """);
 
-        compile(List.of(
-                bridgeSrc.resolve("demo/bridge/Notifier.java"),
-                bridgeSrc.resolve("demo/bridge/BaseService.java"),
-                bridgeSrc.resolve("demo/bridge/ConsoleNotifier.java"),
-                bridgeSrc.resolve("demo/bridge/SamePkgTarget.java")
-        ), List.of(), bridgeOut);
+        compile(
+                List.of(
+                        bridgeSrc.resolve("demo/bridge/Notifier.java"),
+                        bridgeSrc.resolve("demo/bridge/BaseService.java"),
+                        bridgeSrc.resolve("demo/bridge/ConsoleNotifier.java"),
+                        bridgeSrc.resolve("demo/bridge/SamePkgTarget.java")),
+                List.of(),
+                bridgeOut);
 
         Files.writeString(callerSrc.resolve("demo/app/AppCaller.java"), """
                 package demo.app;
@@ -104,43 +107,41 @@ final class BytecodeRefScannerTest {
                 }
                 """);
 
-        compile(List.of(
-                callerSrc.resolve("demo/app/AppCaller.java"),
-                callerSrc.resolve("demo/bridge/SamePkgCaller.java")
-        ), List.of(bridgeOut), callerOut);
+        compile(
+                List.of(
+                        callerSrc.resolve("demo/app/AppCaller.java"),
+                        callerSrc.resolve("demo/bridge/SamePkgCaller.java")),
+                List.of(bridgeOut),
+                callerOut);
 
         // Malformed classfile alongside valid ones must be skipped safely
-        Files.write(callerOut.resolve("Corrupt.class"), new byte[]{0x01, 0x02, 0x03});
+        Files.write(callerOut.resolve("Corrupt.class"), new byte[] {0x01, 0x02, 0x03});
 
         var result = BytecodeRefScanner.scanDirs(List.of(callerOut));
 
         assertThat(result.scannedOtherBytecode()).isTrue();
-        assertThat(result.types()).contains(
-                "demo.bridge.Notifier",
-                "demo.bridge.BaseService",
-                "demo.bridge.BaseService.Nested",
-                "demo.bridge.ConsoleNotifier",
-                "demo.bridge.SamePkgTarget"
-        );
+        assertThat(result.types())
+                .contains(
+                        "demo.bridge.Notifier",
+                        "demo.bridge.BaseService",
+                        "demo.bridge.BaseService.Nested",
+                        "demo.bridge.ConsoleNotifier",
+                        "demo.bridge.SamePkgTarget");
         assertThat(result.crossPackageTypes())
                 .contains(
                         "demo.bridge.Notifier",
                         "demo.bridge.BaseService",
                         "demo.bridge.BaseService.Nested",
-                        "demo.bridge.ConsoleNotifier"
-                )
+                        "demo.bridge.ConsoleNotifier")
                 .doesNotContain("demo.bridge.SamePkgTarget");
-        assertThat(result.methods()).contains(
-                "demo.bridge.Notifier#send(java.lang.String)",
-                "demo.bridge.ConsoleNotifier#<init>(java.lang.String)",
-                "demo.bridge.BaseService.Nested#<init>()",
-                "demo.bridge.BaseService.Nested#work(int[],java.lang.String[][])",
-                "demo.bridge.SamePkgTarget#ping()"
-        );
-        assertThat(result.fields()).contains(
-                "demo.bridge.ConsoleNotifier#prefix",
-                "demo.app.AppCaller#count"
-        );
+        assertThat(result.methods())
+                .contains(
+                        "demo.bridge.Notifier#send(java.lang.String)",
+                        "demo.bridge.ConsoleNotifier#<init>(java.lang.String)",
+                        "demo.bridge.BaseService.Nested#<init>()",
+                        "demo.bridge.BaseService.Nested#work(int[],java.lang.String[][])",
+                        "demo.bridge.SamePkgTarget#ping()");
+        assertThat(result.fields()).contains("demo.bridge.ConsoleNotifier#prefix", "demo.app.AppCaller#count");
         assertThat(result.implementorsBySuperFq().get("demo.bridge.BaseService"))
                 .contains("demo.app.AppCaller");
         assertThat(result.implementorsBySuperFq().get("demo.bridge.Notifier"))
@@ -153,11 +154,9 @@ final class BytecodeRefScannerTest {
         var bytes = buildSyntheticInvokeDynamicClass(
                 "demo/GroovyCaller",
                 List.of(
-                        new String[]{"pogo:getProperty", "()Ldemo/GroovyTarget;"},
-                        new String[]{"mop:invoke", "()Ldemo/MopTarget;"},
-                        new String[]{"apply", "()Ldemo/RealSam;"}
-                )
-        );
+                        new String[] {"pogo:getProperty", "()Ldemo/GroovyTarget;"},
+                        new String[] {"mop:invoke", "()Ldemo/MopTarget;"},
+                        new String[] {"apply", "()Ldemo/RealSam;"}));
         Files.write(dir.resolve("GroovyCaller.class"), bytes);
 
         var result = BytecodeRefScanner.scanDirs(List.of(dir));
@@ -187,7 +186,7 @@ final class BytecodeRefScannerTest {
             out.writeShort(0);
             out.writeShort(61);
             out.writeShort(2); // count = 2, only slot 1 exists; TAG_LONG at slot 1 requires slot 2
-            out.writeByte(5);  // TAG_LONG
+            out.writeByte(5); // TAG_LONG
             out.writeLong(42L);
         }
         Files.write(dir.resolve("TruncatedLong.class"), buf.toByteArray());
@@ -249,12 +248,12 @@ final class BytecodeRefScannerTest {
             }
 
             out.writeShort(0x0021); // public super
-            out.writeShort(2);      // this_class
-            out.writeShort(4);      // super_class
-            out.writeShort(0);      // interfaces_count
-            out.writeShort(0);      // fields_count
-            out.writeShort(0);      // methods_count
-            out.writeShort(0);      // attributes_count
+            out.writeShort(2); // this_class
+            out.writeShort(4); // super_class
+            out.writeShort(0); // interfaces_count
+            out.writeShort(0); // fields_count
+            out.writeShort(0); // methods_count
+            out.writeShort(0); // attributes_count
         }
         return buf.toByteArray();
     }
@@ -272,10 +271,14 @@ final class BytecodeRefScannerTest {
             opts.add(outDir.toString());
             if (!classpath.isEmpty()) {
                 opts.add("-classpath");
-                opts.add(String.join(File.pathSeparator, classpath.stream().map(Path::toString).toList()));
+                opts.add(String.join(
+                        File.pathSeparator,
+                        classpath.stream().map(Path::toString).toList()));
             }
             var ok = compiler.getTask(null, fm, diagnostics, opts, null, units).call();
-            assertThat(ok).as("javac diagnostics: %s", diagnostics.getDiagnostics()).isTrue();
+            assertThat(ok)
+                    .as("javac diagnostics: %s", diagnostics.getDiagnostics())
+                    .isTrue();
         }
     }
 }

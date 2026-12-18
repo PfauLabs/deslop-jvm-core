@@ -239,13 +239,7 @@ public final class TomlReader {
     }
 
     private static int parseQuotedString(
-            String text,
-            int startIdx,
-            char quote,
-            StringBuilder out,
-            String source,
-            int line
-    ) {
+            String text, int startIdx, char quote, StringBuilder out, String source, int line) {
         var idx = startIdx + 1;
         var n = text.length();
         while (idx < n) {

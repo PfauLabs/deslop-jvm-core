@@ -1,6 +1,6 @@
 package io.pfaulabs.deslop.jvm.bytecode;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
@@ -15,11 +15,13 @@ final class JvmDescriptorsTest {
     void rejectsMalformedMethodAndFieldDescriptors() {
         assertThat(JvmDescriptors.parseMethodDescriptor("()X")).isNull();
         assertThat(JvmDescriptors.parseMethodDescriptor("()[V")).isNull();
-        assertThat(JvmDescriptors.parseMethodDescriptor("()Ljava/lang/String;GARBAGE")).isNull();
+        assertThat(JvmDescriptors.parseMethodDescriptor("()Ljava/lang/String;GARBAGE"))
+                .isNull();
         assertThat(JvmDescriptors.parseMethodDescriptor("()VG")).isNull();
         assertThat(JvmDescriptors.parseMethodDescriptor("()IG")).isNull();
         assertThat(JvmDescriptors.parseMethodDescriptor("()L;")).isNull();
-        assertThat(JvmDescriptors.parseFieldTypeInternal("Ljava/lang/String;GARBAGE")).isNull();
+        assertThat(JvmDescriptors.parseFieldTypeInternal("Ljava/lang/String;GARBAGE"))
+                .isNull();
     }
 
     @Test

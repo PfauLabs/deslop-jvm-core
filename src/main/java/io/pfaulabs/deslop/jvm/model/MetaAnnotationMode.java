@@ -30,8 +30,9 @@ public enum MetaAnnotationMode {
             case "all" -> ALL;
             case "project" -> PROJECT;
             case "off" -> OFF;
-            default -> throw new ModelException(
-                    source + ": unknown meta_annotations mode `" + raw + "`; expected all, project, or off");
+            default ->
+                throw new ModelException(
+                        source + ": unknown meta_annotations mode `" + raw + "`; expected all, project, or off");
         };
     }
 }

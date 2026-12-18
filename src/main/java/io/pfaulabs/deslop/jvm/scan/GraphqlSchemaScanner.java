@@ -13,9 +13,8 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public final class GraphqlSchemaScanner {
     private static final Set<String> TYPE_KEYWORDS = Set.of("type", "interface", "input");
-    private static final Set<String> TOP_LEVEL_KEYWORDS = Set.of(
-            "type", "interface", "input", "enum", "union", "scalar", "schema", "directive", "extend"
-    );
+    private static final Set<String> TOP_LEVEL_KEYWORDS =
+            Set.of("type", "interface", "input", "enum", "union", "scalar", "schema", "directive", "extend");
 
     /**
      * Parses GraphQL SDL {@code content} and adds discovered {@code typeName -> fieldNames}

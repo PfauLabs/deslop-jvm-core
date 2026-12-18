@@ -31,7 +31,8 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
      * @param classpathJarNames classpath JAR filenames (basename, case-insensitive)
      * @return {@code true} when matched
      */
-    public boolean matches(@Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
+    public boolean matches(
+            @Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         if (alwaysActive) {
             return true;
         }

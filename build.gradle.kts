@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.lombok)
     alias(libs.plugins.errorprone)
     alias(libs.plugins.nullaway)
+    alias(libs.plugins.spotless)
 }
 
 group = "io.pfaulabs"
@@ -41,6 +42,18 @@ dependencies {
 nullaway {
     annotatedPackages.add("io.pfaulabs.deslop")
     jspecifyMode.set(true)
+}
+
+spotless {
+    java {
+        target("src/**/*.java")
+        palantirJavaFormat().style("PALANTIR").formatJavadoc(false)
+        removeUnusedImports()
+        forbidWildcardImports()
+        formatAnnotations()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }
 
 val generateModelIndex = tasks.register("generateModelIndex") {
@@ -99,6 +112,11 @@ tasks.withType<JavaCompile>().configureEach {
             "NarrowingCompoundAssignment",
             "InconsistentOverloads",
             "CatchAndPrintStackTrace",
+            "WildcardImport",
+            "MultipleTopLevelClasses",
+            "UnnecessaryParentheses",
+            "FieldCanBeFinal",
+            "ClassInitializationDeadlock",
         )
         nullaway {
             error()

@@ -22,11 +22,8 @@ import org.jspecify.annotations.Nullable;
  */
 @UtilityClass
 public final class BytecodeRefScanner {
-    private static final Set<String> IGNORED_SUPER_INTERNALS = Set.of(
-            "java/lang/Object",
-            "java/lang/Enum",
-            "java/lang/Record"
-    );
+    private static final Set<String> IGNORED_SUPER_INTERNALS =
+            Set.of("java/lang/Object", "java/lang/Enum", "java/lang/Record");
 
     /**
      * Aggregated bytecode reference scan output with deterministic sorted collections.
@@ -44,8 +41,7 @@ public final class BytecodeRefScanner {
             Set<String> methods,
             Set<String> fields,
             Map<String, Set<String>> implementorsBySuperFq,
-            boolean scannedOtherBytecode
-    ) {
+            boolean scannedOtherBytecode) {
         /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
         public ScanResult {
             types = FrozenCollections.sortedSet(types);
@@ -80,8 +76,7 @@ public final class BytecodeRefScanner {
             }
             final List<Path> classFiles;
             try (Stream<Path> walk = Files.walk(dir)) {
-                classFiles = walk
-                        .filter(Files::isRegularFile)
+                classFiles = walk.filter(Files::isRegularFile)
                         .filter(p -> p.getFileName().toString().endsWith(".class"))
                         .sorted()
                         .toList();
@@ -93,8 +88,7 @@ public final class BytecodeRefScanner {
                 try {
                     JvmClassFile.parse(file).ifPresent(cf -> extractRefs(cf, acc));
                 } catch (IOException e) {
-                    throw new IllegalStateException(
-                            "Cannot read sibling classfile " + file + ": " + e.getMessage(), e);
+                    throw new IllegalStateException("Cannot read sibling classfile " + file + ": " + e.getMessage(), e);
                 }
             }
         }
@@ -126,12 +120,7 @@ public final class BytecodeRefScanner {
         }
     }
 
-    private static void extractConstantPoolRefs(
-            JvmClassFile cf,
-            String thisFq,
-            String thisPkg,
-            Accumulator acc
-    ) {
+    private static void extractConstantPoolRefs(JvmClassFile cf, String thisFq, String thisPkg, Accumulator acc) {
         var cp = cf.constantPool();
         Boolean hasLambdaMetafactory = null;
         for (var i = 1; i < cp.size(); i++) {
@@ -173,16 +162,14 @@ public final class BytecodeRefScanner {
                         acc.recordFieldDescriptor(nat.descriptor(), thisPkg);
                     }
                 }
-                default -> {
-                }
+                default -> {}
             }
         }
     }
 
     private static boolean hasLambdaMetafactory(ConstantPool cp) {
         for (var i = 1; i < cp.size(); i++) {
-            if (cp.tag(i) == ConstantPool.TAG_CLASS
-                    && "java/lang/invoke/LambdaMetafactory".equals(cp.className(i))) {
+            if (cp.tag(i) == ConstantPool.TAG_CLASS && "java/lang/invoke/LambdaMetafactory".equals(cp.className(i))) {
                 return true;
             }
         }
@@ -191,9 +178,7 @@ public final class BytecodeRefScanner {
 
     private static boolean isNonLambdaDynamicName(String name) {
         // StringConcatFactory names and Groovy 4+ invokedynamic call-site prefixes (e.g. pogo:, mop:, indy:).
-        return name.equals("makeConcatWithConstants")
-                || name.equals("makeConcat")
-                || name.indexOf(':') >= 0;
+        return name.equals("makeConcatWithConstants") || name.equals("makeConcat") || name.indexOf(':') >= 0;
     }
 
     private static void recordInvokeDynamic(
@@ -201,8 +186,7 @@ public final class BytecodeRefScanner {
             boolean hasLambdaMetafactory,
             String thisFq,
             String thisPkg,
-            Accumulator acc
-    ) {
+            Accumulator acc) {
         if (nat == null) {
             return;
         }
@@ -275,14 +259,7 @@ public final class BytecodeRefScanner {
         }
 
         ScanResult toResult() {
-            return new ScanResult(
-                    types,
-                    crossPackageTypes,
-                    methods,
-                    fields,
-                    implementorsBySuperFq,
-                    scannedCount > 0
-            );
+            return new ScanResult(types, crossPackageTypes, methods, fields, implementorsBySuperFq, scannedCount > 0);
         }
     }
 }
