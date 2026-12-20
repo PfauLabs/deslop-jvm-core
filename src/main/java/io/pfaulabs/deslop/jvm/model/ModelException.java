@@ -1,9 +1,12 @@
 package io.pfaulabs.deslop.jvm.model;
 
+import java.io.Serial;
+
 /**
  * Thrown when loading, validating, or resolving declarative library models fails.
  */
 public final class ModelException extends RuntimeException {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**

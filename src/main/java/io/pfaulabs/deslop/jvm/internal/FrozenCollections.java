@@ -49,10 +49,8 @@ public final class FrozenCollections {
         }
         var out = new TreeMap<String, Set<String>>();
         for (var e : in.entrySet()) {
-            if (e.getKey() != null) {
-                out.put(e.getKey(), sortedSet(e.getValue()));
-            }
+            out.put(e.getKey(), sortedSet(e.getValue()));
         }
-        return out.isEmpty() ? Map.of() : Collections.unmodifiableMap(out);
+        return Collections.unmodifiableMap(out);
     }
 }

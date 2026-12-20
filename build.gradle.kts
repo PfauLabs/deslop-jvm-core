@@ -47,7 +47,7 @@ nullaway {
 
 spotless {
     java {
-        target("src/**/*.java")
+        target("src/*/java/**/*.java")
         palantirJavaFormat().style("PALANTIR").formatJavadoc(false)
         removeUnusedImports()
         forbidWildcardImports()
@@ -118,6 +118,32 @@ tasks.withType<JavaCompile>().configureEach {
             "UnnecessaryParentheses",
             "FieldCanBeFinal",
             "ClassInitializationDeadlock",
+            "RedundantNullCheck",
+            "DefaultLocale",
+            "InterruptedExceptionSwallowed",
+            "UnusedException",
+            "ReturnsNullCollection",
+            "ComparisonContractViolated",
+            "TimeUnitMismatch",
+            "EqualsBrokenForNull",
+            "CheckedExceptionNotThrown",
+            "RedundantThrows",
+            "ConstantPatternCompile",
+            "FieldCanBeLocal",
+            "FieldCanBeStatic",
+            "MethodCanBeStatic",
+            "UnnecessaryBoxedVariable",
+            "UnnecessaryBoxedAssignment",
+            "UnnecessaryOptionalGet",
+            "RedundantOverride",
+            "UngroupedOverloads",
+            "UnnecessarilyFullyQualified",
+            "UnnecessaryDefaultInEnumSwitch",
+            "YodaCondition",
+            "InterfaceWithOnlyStatics",
+            "TryWithResourcesVariable",
+            "SystemExitOutsideMain",
+            "Varifier",
         )
         nullaway {
             error()

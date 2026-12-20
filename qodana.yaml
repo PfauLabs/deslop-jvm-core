@@ -1,0 +1,15 @@
+version: "1.0"
+linter: qodana-jvm-community
+projectJDK: "21"
+profile:
+  name: qodana.recommended
+
+failureConditions:
+  severityThresholds:
+    any: 0
+
+exclude:
+  - name: UnstableApiUsage
+    paths:
+      - settings.gradle.kts
+      - build.gradle.kts

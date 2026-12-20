@@ -103,7 +103,7 @@ final class ModelPackLoader {
     }
 
     static List<Path> resolveModelFiles(@Nullable Path projectRoot, String spec) {
-        if (spec == null || spec.isBlank()) {
+        if (spec.isBlank()) {
             throw new ModelException("empty path in models.files");
         }
         var firstGlob = firstGlobIndex(spec);
@@ -186,7 +186,7 @@ final class ModelPackLoader {
                 }
 
                 @Override
-                public FileVisitResult postVisitDirectory(Path dir, IOException exc) {
+                public FileVisitResult postVisitDirectory(Path dir, @Nullable IOException exc) {
                     return FileVisitResult.CONTINUE;
                 }
             });
@@ -214,7 +214,7 @@ final class ModelPackLoader {
                 throw new ModelException(source + ":" + entry.line() + ": unexpected top-level key `" + key
                         + "` in model file (expected a `[section]` header)");
             }
-            if ("library".equals(table)) {
+            if (table.equals("library")) {
                 switch (key) {
                     case "name" -> name = TomlReader.parseString(entry.rawValue(), source, entry.line());
                     case "artifacts" ->

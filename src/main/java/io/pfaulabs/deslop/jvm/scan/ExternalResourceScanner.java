@@ -185,9 +185,7 @@ public final class ExternalResourceScanner {
         }
         var sorted = new TreeSet<Path>();
         for (var dir : dirs) {
-            if (dir != null) {
-                sorted.add(dir.toAbsolutePath().normalize());
-            }
+            sorted.add(dir.toAbsolutePath().normalize());
         }
         return Collections.unmodifiableSet(sorted);
     }
@@ -198,7 +196,7 @@ public final class ExternalResourceScanner {
         }
         var normalized = new TreeSet<String>();
         for (var ext : extensions) {
-            if (ext != null && !ext.isEmpty()) {
+            if (!ext.isEmpty()) {
                 normalized.add(ext.toLowerCase(Locale.ROOT));
             }
         }

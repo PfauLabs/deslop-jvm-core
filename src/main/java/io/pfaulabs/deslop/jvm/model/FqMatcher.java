@@ -42,7 +42,7 @@ public final class FqMatcher {
         var exact = new TreeSet<String>();
         var prefixes = new TreeSet<String>();
         for (var s : specs) {
-            if (s == null || s.isEmpty()) {
+            if (s.isEmpty()) {
                 continue;
             }
             if (s.endsWith("*")) {

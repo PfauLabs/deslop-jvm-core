@@ -24,7 +24,7 @@ public final class GraphqlSchemaScanner {
      * @param out mutable destination map populated with sorted field-name sets per type
      */
     public static void scanContent(String content, Map<String, Set<String>> out) {
-        if (content == null || content.isEmpty()) {
+        if (content.isEmpty()) {
             return;
         }
         var clean = stripCommentsAndStrings(content);

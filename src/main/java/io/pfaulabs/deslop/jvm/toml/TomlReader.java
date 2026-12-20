@@ -2,6 +2,7 @@ package io.pfaulabs.deslop.jvm.toml;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
@@ -83,10 +84,10 @@ public final class TomlReader {
      * @return parsed boolean value
      */
     public static boolean parseBool(@Nullable String val, String source, int line) {
-        if ("true".equals(val)) {
+        if (Objects.equals(val, "true")) {
             return true;
         }
-        if ("false".equals(val)) {
+        if (Objects.equals(val, "false")) {
             return false;
         }
         throw new TomlParseException(source, line, "expected boolean, got `" + val + "`");

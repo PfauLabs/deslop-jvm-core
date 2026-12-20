@@ -75,9 +75,6 @@ final class ModelSchema {
                     throw new ModelException("inline models: unknown model section `[" + section + "]`");
                 }
                 var entries = sec.getValue();
-                if (entries == null) {
-                    continue;
-                }
                 for (var key : entries.keySet()) {
                     if (!isKnownListKey(section, key)) {
                         throw new ModelException("inline models: unknown key `" + key + "` in `[" + section + "]`");
@@ -87,9 +84,6 @@ final class ModelSchema {
         }
         if (inlineFlags != null) {
             for (var flagKey : inlineFlags.keySet()) {
-                if (flagKey == null) {
-                    throw new ModelException("inline models: invalid flag key `null`");
-                }
                 var dot = flagKey.indexOf('.');
                 if (dot <= 0 || dot >= flagKey.length() - 1) {
                     throw new ModelException("inline models: invalid flag key `" + flagKey + "`");
