@@ -38,16 +38,13 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
         }
         if (externalArtifacts != null && !artifacts.isEmpty()) {
             for (var art : externalArtifacts) {
-                if (art != null && matchesArtifact(art)) {
+                if (matchesArtifact(art)) {
                     return true;
                 }
             }
         }
         if (classpathJarNames != null && !jarPrefixes.isEmpty()) {
             for (var jar : classpathJarNames) {
-                if (jar == null) {
-                    continue;
-                }
                 var lower = jar.toLowerCase(Locale.ROOT);
                 for (var prefix : jarPrefixes) {
                     if (lower.startsWith(prefix)) {
@@ -74,12 +71,12 @@ public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boole
     }
 
     private static Set<String> sortedUnmodifiable(Set<String> in, boolean lowercase) {
-        if (in == null || in.isEmpty()) {
+        if (in.isEmpty()) {
             return Set.of();
         }
         var sorted = new TreeSet<String>();
         for (var item : in) {
-            if (item != null && !item.isEmpty()) {
+            if (!item.isEmpty()) {
                 sorted.add(lowercase ? item.toLowerCase(Locale.ROOT) : item);
             }
         }

@@ -1,5 +1,6 @@
 package io.pfaulabs.deslop.jvm.toml;
 
+import java.io.Serial;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -9,6 +10,7 @@ import lombok.experimental.Accessors;
 @Getter
 @Accessors(fluent = true)
 public final class TomlParseException extends RuntimeException {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final String source;

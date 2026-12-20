@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -57,14 +58,9 @@ public final class LibraryModels {
             List<ArtifactRule> diContainerRules) {
         /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
         public Roots {
-            entryAnnotations = entryAnnotations != null ? entryAnnotations : FqMatcher.EMPTY;
-            instantiatedAnnotations = instantiatedAnnotations != null ? instantiatedAnnotations : FqMatcher.EMPTY;
-            bindingAnnotations = bindingAnnotations != null ? bindingAnnotations : FqMatcher.EMPTY;
-            entrySupertypes = entrySupertypes != null ? entrySupertypes : FqMatcher.EMPTY;
             memberRefAttributes = FrozenCollections.nestedSortedSetMap(memberRefAttributes);
             exprRefAttributes = FrozenCollections.nestedSortedSetMap(exprRefAttributes);
-            diContainerRules =
-                    diContainerRules == null || diContainerRules.isEmpty() ? List.of() : List.copyOf(diContainerRules);
+            diContainerRules = diContainerRules.isEmpty() ? List.of() : List.copyOf(diContainerRules);
         }
     }
 
@@ -87,11 +83,8 @@ public final class LibraryModels {
         public Reflection {
             payloadParamAnnotations = FrozenCollections.sortedSet(payloadParamAnnotations);
             instantiatedSupertypes = FrozenCollections.sortedSet(instantiatedSupertypes);
-            serializerTypeAnnotations = serializerTypeAnnotations != null ? serializerTypeAnnotations : FqMatcher.EMPTY;
-            proxyTypeAnnotations = proxyTypeAnnotations != null ? proxyTypeAnnotations : FqMatcher.EMPTY;
-            reflectiveSerializerRules = reflectiveSerializerRules == null || reflectiveSerializerRules.isEmpty()
-                    ? List.of()
-                    : List.copyOf(reflectiveSerializerRules);
+            reflectiveSerializerRules =
+                    reflectiveSerializerRules.isEmpty() ? List.of() : List.copyOf(reflectiveSerializerRules);
         }
     }
 
@@ -135,7 +128,6 @@ public final class LibraryModels {
             entityAnnotations = FrozenCollections.sortedSet(entityAnnotations);
             beanAnnotations = FrozenCollections.sortedSet(beanAnnotations);
             fieldDiAnnotations = FrozenCollections.sortedSet(fieldDiAnnotations);
-            resourceTypes = resourceTypes != null ? resourceTypes : FqMatcher.EMPTY;
         }
     }
 
@@ -159,14 +151,7 @@ public final class LibraryModels {
      * @param lifecycleAnnotations lifecycle callback/injection annotations (e.g. {@code @PostConstruct})
      */
     public record AnnotationsSection(
-            FqMatcher inertPackages, FqMatcher inertAnnotations, FqMatcher lifecycleAnnotations) {
-        /** Canonical constructor defaulting null matchers to {@link FqMatcher#EMPTY}. */
-        public AnnotationsSection {
-            inertPackages = inertPackages != null ? inertPackages : FqMatcher.EMPTY;
-            inertAnnotations = inertAnnotations != null ? inertAnnotations : FqMatcher.EMPTY;
-            lifecycleAnnotations = lifecycleAnnotations != null ? lifecycleAnnotations : FqMatcher.EMPTY;
-        }
-    }
+            FqMatcher inertPackages, FqMatcher inertAnnotations, FqMatcher lifecycleAnnotations) {}
 
     private final Roots roots;
     private final Reflection reflection;
@@ -364,8 +349,8 @@ public final class LibraryModels {
         private final List<ArtifactRule> diContainerRules = new ArrayList<>();
 
         void mergePack(ModelPackLoader.ParsedPack pack) {
-            var hasFlag = Boolean.TRUE.equals(pack.flags().get(ModelSchema.REFLECTIVE_SERIALIZER))
-                    || Boolean.TRUE.equals(pack.flags().get(ModelSchema.DI_CONTAINER));
+            var hasFlag = Objects.equals(pack.flags().get(ModelSchema.REFLECTIVE_SERIALIZER), true)
+                    || Objects.equals(pack.flags().get(ModelSchema.DI_CONTAINER), true);
             ArtifactRule rule = null;
             if (hasFlag) {
                 var scoped = !pack.artifacts().isEmpty() || !pack.jarPrefixes().isEmpty();
@@ -380,28 +365,18 @@ public final class LibraryModels {
                 @Nullable ArtifactRule flagRule) {
             if (srcLists != null) {
                 for (var sec : srcLists.entrySet()) {
-                    if (sec.getKey() == null || sec.getValue() == null) {
-                        continue;
-                    }
                     var dstSec = lists.computeIfAbsent(sec.getKey(), k -> new TreeMap<>());
                     for (var e : sec.getValue().entrySet()) {
-                        if (e.getKey() == null || e.getValue() == null) {
-                            continue;
-                        }
                         var dst = dstSec.computeIfAbsent(e.getKey(), k -> new TreeSet<>());
-                        for (var val : e.getValue()) {
-                            if (val != null) {
-                                dst.add(val);
-                            }
-                        }
+                        dst.addAll(e.getValue());
                     }
                 }
             }
             if (flagRule != null && srcFlags != null) {
-                if (Boolean.TRUE.equals(srcFlags.get(ModelSchema.REFLECTIVE_SERIALIZER))) {
+                if (Objects.equals(srcFlags.get(ModelSchema.REFLECTIVE_SERIALIZER), true)) {
                     reflectiveSerializerRules.add(flagRule);
                 }
-                if (Boolean.TRUE.equals(srcFlags.get(ModelSchema.DI_CONTAINER))) {
+                if (Objects.equals(srcFlags.get(ModelSchema.DI_CONTAINER), true)) {
                     diContainerRules.add(flagRule);
                 }
             }

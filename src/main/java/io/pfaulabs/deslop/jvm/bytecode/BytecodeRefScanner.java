@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -66,9 +67,7 @@ public final class BytecodeRefScanner {
         }
         var sortedDirs = new TreeSet<Path>();
         for (var dir : classDirs) {
-            if (dir != null) {
-                sortedDirs.add(dir.toAbsolutePath().normalize());
-            }
+            sortedDirs.add(dir.toAbsolutePath().normalize());
         }
         for (var dir : sortedDirs) {
             if (!Files.isDirectory(dir)) {
@@ -169,7 +168,8 @@ public final class BytecodeRefScanner {
 
     private static boolean hasLambdaMetafactory(ConstantPool cp) {
         for (var i = 1; i < cp.size(); i++) {
-            if (cp.tag(i) == ConstantPool.TAG_CLASS && "java/lang/invoke/LambdaMetafactory".equals(cp.className(i))) {
+            if (cp.tag(i) == ConstantPool.TAG_CLASS
+                    && Objects.equals(cp.className(i), "java/lang/invoke/LambdaMetafactory")) {
                 return true;
             }
         }
@@ -199,7 +199,7 @@ public final class BytecodeRefScanner {
         if (hasLambdaMetafactory
                 && ret != null
                 && !isNonLambdaDynamicName(nat.name())
-                && !"java/lang/String".equals(ret)
+                && !ret.equals("java/lang/String")
                 && !IGNORED_SUPER_INTERNALS.contains(ret)) {
             acc.recordLambdaImplementor(ret, thisFq);
         }
