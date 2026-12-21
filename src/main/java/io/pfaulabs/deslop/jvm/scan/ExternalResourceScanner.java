@@ -48,6 +48,8 @@ public final class ExternalResourceScanner {
             ".jsp",
             ".ftl",
             ".html");
+    private static final Set<String> NATIVE_IMAGE_CONFIG_FILES =
+            Set.of("jni-config.json", "reflect-config.json", "reachability-metadata.json");
     private static final Set<String> GRAPHQL_EXTS = Set.of(".graphql", ".graphqls", ".gql");
     private static final Set<String> ALL_OTHER_LANG_EXTS = Set.of(".java", ".kt", ".kts", ".groovy", ".scala");
 
@@ -65,18 +67,36 @@ public final class ExternalResourceScanner {
      * @param resourceFqNames fully-qualified class names referenced in resources or sibling sources
      * @param otherLangIdentifiers code identifiers found outside comments in sibling-language sources
      * @param graphqlTypeFields GraphQL schema {@code typeName -> fieldNames} mappings
+     * @param nativeImageMembers explicit member names ({@code fqName -> method/field names}) from
+     *                           GraalVM Native Image metadata ({@code jni-config.json}, {@code reflect-config.json},
+     *                           {@code reachability-metadata.json}) under {@code META-INF/native-image/}
+     * @param nativeImageAllFieldsTypes types declaring {@code allDeclaredFields} or {@code allPublicFields}
+     *                                  in Native Image metadata
      */
     public record ScanResult(
             Set<String> serviceProviders,
             Set<String> resourceFqNames,
             Set<String> otherLangIdentifiers,
-            Map<String, Set<String>> graphqlTypeFields) {
+            Map<String, Set<String>> graphqlTypeFields,
+            Map<String, Set<String>> nativeImageMembers,
+            Set<String> nativeImageAllFieldsTypes) {
+        /** Backwards-compatible constructor without Native Image member metadata. */
+        public ScanResult(
+                Set<String> serviceProviders,
+                Set<String> resourceFqNames,
+                Set<String> otherLangIdentifiers,
+                Map<String, Set<String>> graphqlTypeFields) {
+            this(serviceProviders, resourceFqNames, otherLangIdentifiers, graphqlTypeFields, Map.of(), Set.of());
+        }
+
         /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
         public ScanResult {
             serviceProviders = FrozenCollections.sortedSet(serviceProviders);
             resourceFqNames = FrozenCollections.sortedSet(resourceFqNames);
             otherLangIdentifiers = FrozenCollections.sortedSet(otherLangIdentifiers);
             graphqlTypeFields = FrozenCollections.nestedSortedSetMap(graphqlTypeFields);
+            nativeImageMembers = FrozenCollections.nestedSortedSetMap(nativeImageMembers);
+            nativeImageAllFieldsTypes = FrozenCollections.sortedSet(nativeImageAllFieldsTypes);
         }
     }
 
@@ -112,17 +132,31 @@ public final class ExternalResourceScanner {
         var resourceFqNames = new TreeSet<String>();
         var otherLangIdentBuf = new HashSet<String>();
         var graphqlTypeFields = new TreeMap<String, Set<String>>();
+        var nativeImageMembers = new TreeMap<String, Set<String>>();
+        var nativeImageAllFieldsTypes = new TreeSet<String>();
         var siblingExts = normalizeExtensions(otherLangExtensions);
 
         for (var dir : normalizeSortedDirs(resourceDirs)) {
-            scanResourceDir(dir, resourceFqNames, serviceProviders, graphqlTypeFields);
+            scanResourceDir(
+                    dir,
+                    resourceFqNames,
+                    serviceProviders,
+                    graphqlTypeFields,
+                    nativeImageMembers,
+                    nativeImageAllFieldsTypes);
         }
         if (!siblingExts.isEmpty()) {
             for (var dir : normalizeSortedDirs(otherSourceDirs)) {
                 scanOtherSourceDir(dir, siblingExts, otherLangIdentBuf, resourceFqNames);
             }
         }
-        return new ScanResult(serviceProviders, resourceFqNames, otherLangIdentBuf, graphqlTypeFields);
+        return new ScanResult(
+                serviceProviders,
+                resourceFqNames,
+                otherLangIdentBuf,
+                graphqlTypeFields,
+                nativeImageMembers,
+                nativeImageAllFieldsTypes);
     }
 
     /**
@@ -215,13 +249,20 @@ public final class ExternalResourceScanner {
     }
 
     private static void scanResourceDir(
-            Path dir, Set<String> fqNames, Set<String> serviceProviders, Map<String, Set<String>> graphqlTypeFields) {
+            Path dir,
+            Set<String> fqNames,
+            Set<String> serviceProviders,
+            Map<String, Set<String>> graphqlTypeFields,
+            Map<String, Set<String>> nativeImageMembers,
+            Set<String> nativeImageAllFieldsTypes) {
         for (var file : listRegularFiles(dir)) {
             var fileName = file.getFileName().toString();
             var rel = dir.relativize(file).toString().replace('\\', '/');
             var isServiceFile = rel.startsWith("META-INF/services/");
             var isSpringRegistration = rel.equals("META-INF/spring.factories")
                     || (rel.startsWith("META-INF/spring/") && rel.endsWith(".imports"));
+            var isNativeImageConfig = rel.startsWith("META-INF/native-image/")
+                    && NATIVE_IMAGE_CONFIG_FILES.contains(fileName.toLowerCase(Locale.ROOT));
             var isGraphql = hasExtension(fileName, GRAPHQL_EXTS);
             if (!isServiceFile && !isSpringRegistration && !isGraphql && !hasExtension(fileName, TEXT_RESOURCE_EXTS)) {
                 continue;
@@ -236,6 +277,10 @@ public final class ExternalResourceScanner {
                 } else if (isServiceFile) {
                     scanServiceFile(rel, content, fqNames, serviceProviders);
                 } else {
+                    if (isNativeImageConfig) {
+                        NativeImageMetadataScanner.scanContent(
+                                content, fqNames, nativeImageMembers, nativeImageAllFieldsTypes);
+                    }
                     scanTextResource(content, isSpringRegistration, fqNames, serviceProviders);
                 }
             } catch (IOException ignored) {

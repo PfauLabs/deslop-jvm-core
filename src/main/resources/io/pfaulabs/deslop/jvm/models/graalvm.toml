@@ -1,0 +1,20 @@
+[library]
+name = "graalvm"
+
+[roots]
+entry_annotations = [
+    "com.oracle.svm.core.annotate.AutomaticFeature",
+]
+instantiated_annotations = [
+    "com.oracle.svm.core.annotate.TargetClass",
+]
+entry_supertypes = [
+    "org.graalvm.nativeimage.hosted.Feature",
+]
+binding_annotations = [
+    "com.oracle.svm.core.annotate.Alias",
+    "com.oracle.svm.core.annotate.Substitute",
+    "com.oracle.svm.core.annotate.RecomputeFieldValue",
+    "com.oracle.svm.core.annotate.InjectAccessors",
+    "com.oracle.svm.core.annotate.Delete",
+]

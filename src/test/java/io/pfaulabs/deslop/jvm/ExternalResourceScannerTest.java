@@ -189,4 +189,63 @@ final class ExternalResourceScannerTest {
         assertThat(gql).containsOnlyKeys("Order");
         assertThat(gql.get("Order")).containsExactly("id", "total");
     }
+
+    @Test
+    void scansGraalVmNativeImageJniReflectAndReachabilityMetadata(@TempDir Path root) throws IOException {
+        var resDir = root.resolve("resources");
+        var nativeDir = resDir.resolve("META-INF/native-image/io.example/demo");
+        Files.createDirectories(nativeDir);
+
+        Files.writeString(nativeDir.resolve("jni-config.json"), """
+                [
+                  {
+                    "condition": {"typeReachable": "io.example.Native"},
+                    "name": "[B"
+                  },
+                  {
+                    "name": "io.example.Callback",
+                    "methods": [
+                      {"name": "findSessionTicket", "parameterTypes": ["byte[]"]},
+                      {"name": "<init>", "parameterTypes": []}
+                    ],
+                    "fields": [{"name": "handle"}]
+                  },
+                  {
+                    "name": "io.example.Outer$NativePacket",
+                    "allDeclaredFields": true
+                  }
+                ]
+                """);
+        Files.writeString(nativeDir.resolve("reachability-metadata.json"), """
+                {
+                  "reflection": [
+                    {
+                      "type": "io.example.ReflectTarget",
+                      "methods": [{"name": "invoke", "parameterTypes": []}]
+                    }
+                  ],
+                  "jni": [
+                    {
+                      "type": {"name": "io.example.JniStruct"},
+                      "allPublicFields": true
+                    }
+                  ]
+                }
+                """);
+
+        var result = ExternalResourceScanner.scan(List.of(resDir), List.of());
+
+        assertThat(result.resourceFqNames())
+                .contains(
+                        "io.example.Callback",
+                        "io.example.Outer.NativePacket",
+                        "io.example.ReflectTarget",
+                        "io.example.JniStruct")
+                .doesNotContain("[B");
+        assertThat(result.nativeImageMembers().get("io.example.Callback"))
+                .containsExactly("<init>", "findSessionTicket", "handle");
+        assertThat(result.nativeImageMembers().get("io.example.ReflectTarget")).containsExactly("invoke");
+        assertThat(result.nativeImageAllFieldsTypes())
+                .containsExactly("io.example.JniStruct", "io.example.Outer.NativePacket");
+    }
 }
