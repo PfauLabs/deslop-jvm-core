@@ -202,7 +202,6 @@ public final class NativeImageMetadataScanner {
                 if (c == '\\' && pos < src.length()) {
                     var esc = src.charAt(pos++);
                     switch (esc) {
-                        case '"', '\\', '/' -> sb.append(esc);
                         case 'b' -> sb.append('\b');
                         case 'f' -> sb.append('\f');
                         case 'n' -> sb.append('\n');
