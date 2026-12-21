@@ -36,7 +36,7 @@ final class LibraryModelsTest {
                 diskPackNames.add(fn.substring(0, fn.length() - ".toml".length()));
             });
         }
-        assertThat(diskPackNames).hasSize(42);
+        assertThat(diskPackNames).hasSize(43);
 
         try (var in = LibraryModels.class.getResourceAsStream("/io/pfaulabs/deslop/jvm/models/index.txt")) {
             assertThat(in).isNotNull();
@@ -45,7 +45,7 @@ final class LibraryModelsTest {
                     .map(String::trim)
                     .filter(s -> !s.isEmpty())
                     .toList();
-            assertThat(indexLines).hasSize(42);
+            assertThat(indexLines).hasSize(43);
             assertThat(indexLines).isSorted();
         }
 
@@ -171,6 +171,31 @@ final class LibraryModelsTest {
                 .isTrue();
         assertThat(models.roots().bindingAnnotations().matches("org.bukkit.event.EventHandler"))
                 .isTrue();
+
+        // GraalVM SubstrateVM
+        assertThat(models.roots().entryAnnotations().matches("com.oracle.svm.core.annotate.AutomaticFeature"))
+                .isTrue();
+        assertThat(models.roots().instantiatedAnnotations().matches("com.oracle.svm.core.annotate.TargetClass"))
+                .isTrue();
+        assertThat(models.roots().entryAnnotations().matches("com.oracle.svm.core.annotate.TargetClass"))
+                .isFalse();
+        assertThat(models.roots().entrySupertypes().matches("org.graalvm.nativeimage.hosted.Feature"))
+                .isTrue();
+        assertThat(models.roots().bindingAnnotations().matches("com.oracle.svm.core.annotate.Alias"))
+                .isTrue();
+        assertThat(models.roots().bindingAnnotations().matches("com.oracle.svm.core.annotate.Substitute"))
+                .isTrue();
+        assertThat(models.roots().bindingAnnotations().matches("com.oracle.svm.core.annotate.InjectAccessors"))
+                .isTrue();
+
+        // Netty async_handler_supertypes narrowed to ChannelHandler hierarchy
+        assertThat(models.semanticModels().asyncHandlerSupertypes())
+                .contains(
+                        "io.netty.channel.ChannelHandler",
+                        "io.netty.channel.ChannelInboundHandler",
+                        "io.netty.channel.ChannelOutboundHandler",
+                        "io.netty.channel.SimpleChannelInboundHandler")
+                .doesNotContain("io.netty.channel.*");
     }
 
     @Test

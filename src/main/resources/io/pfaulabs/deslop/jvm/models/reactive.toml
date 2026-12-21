@@ -28,7 +28,10 @@ async_callback_owners = [
     "io.vertx.core.*",
 ]
 async_handler_supertypes = [
-    "io.netty.channel.*",
+    "io.netty.channel.ChannelHandler",
+    "io.netty.channel.ChannelInboundHandler",
+    "io.netty.channel.ChannelOutboundHandler",
+    "io.netty.channel.SimpleChannelInboundHandler",
 ]
 offload_methods = [
     "executeBlocking",
