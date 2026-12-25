@@ -371,7 +371,8 @@ public final class Taint {
         var writers = method.code().stream().filter(i -> i.to() == register).toList();
         return !writers.isEmpty()
                 && writers.stream()
-                        .allMatch(i -> (i.op() == Op.MOVE || (i.op() == Op.BINARY && i.symbol().equals("+")))
+                        .allMatch(i -> (i.op() == Op.MOVE
+                                        || (i.op() == Op.BINARY && i.symbol().equals("+")))
                                 && startsFixed(method, i.arg(0), reached, seen));
     }
 
