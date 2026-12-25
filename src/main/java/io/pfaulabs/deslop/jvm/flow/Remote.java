@@ -114,6 +114,7 @@ public final class Remote {
             "save",
             "store",
             "update",
+            "upload",
             "upsert");
 
     private static final int MAX_CALLS = 5;

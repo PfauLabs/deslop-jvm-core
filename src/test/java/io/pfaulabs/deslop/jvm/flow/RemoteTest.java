@@ -1,5 +1,6 @@
 package io.pfaulabs.deslop.jvm.flow;
 
+import static io.pfaulabs.deslop.jvm.flow.Code.NOTHING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.pfaulabs.deslop.jvm.flow.Remote.Kind;
@@ -48,5 +49,21 @@ final class RemoteTest {
         assertThat(remote(true, main, load).way(main.build(), Kind.DATABASE)).isEmpty();
         assertThat(Remote.isWrite(remote(false, main, load).way(load.build(), Kind.DATABASE)))
                 .isFalse();
+    }
+
+    @Test
+    void findsAChangeBehindAQuery() {
+        var main = Code.calling("demo.Main#main()", "demo.Main#replace()");
+        var replace = new Code("demo.Main#replace()");
+        replace.put(Op.CALL_EXACT, QUERY, "java.util.List", 0);
+        replace.put(Op.CALL_EXACT, UPDATE, "int", 0);
+        replace.run(Op.RETURN, NOTHING, NOTHING);
+        var load = Code.calling("demo.Main#load()", QUERY);
+        var remote = remote(false, main, replace, load);
+
+        assertThat(remote.wayToChange(main.build(), main.build().code().get(0)))
+                .extracting(step -> step.call().name())
+                .containsExactly("replace", "update");
+        assertThat(remote.wayToChange(load.build(), load.build().code().get(0))).isEmpty();
     }
 }
