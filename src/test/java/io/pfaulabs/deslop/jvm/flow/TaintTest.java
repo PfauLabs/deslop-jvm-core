@@ -112,4 +112,28 @@ final class TaintTest {
 
         assertThat(flows(next, main)).isEmpty();
     }
+
+    /// Reads an upload with a parser and returns.
+    private static List<Flow> parsed(String getter, String type) {
+        var main = new Code("demo.Main#main(org.springframework.web.multipart.MultipartFile)");
+        var file = main.parameter("org.springframework.web.multipart.MultipartFile");
+        var content = main.put(Op.CALL, "org.springframework.web.multipart.MultipartFile#" + getter, type, file);
+        var parser = main.put(Op.GET_FIELD, "demo.Main#parser", "javax.xml.parsers.DocumentBuilder", 0);
+        main.put(
+                Op.CALL,
+                "javax.xml.parsers.DocumentBuilder#parse(java.io.InputStream)",
+                "org.w3c.dom.Document",
+                parser,
+                content);
+        main.run(Op.RETURN, NOTHING, NOTHING);
+        return flows(file, main);
+    }
+
+    @Test
+    void followsTheContentOfAnUploadIntoAParser() {
+        assertThat(parsed("getInputStream()", "java.io.InputStream"))
+                .extracting(Flow::danger)
+                .containsExactly(Danger.XML);
+        assertThat(parsed("getOriginalFilename()", STRING)).isEmpty();
+    }
 }
