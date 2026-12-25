@@ -116,7 +116,12 @@ public final class Functions {
         if (!called.isEmpty() || !runsItsArguments(i)) {
             return called;
         }
-        return i.args().stream()
+        return givenTo(method, i);
+    }
+
+    /// The methods behind the functions that a call gets as arguments.
+    public List<Method> givenTo(Method method, Instruction call) {
+        return call.args().stream()
                 .flatMap(a -> in(method, a).stream())
                 .flatMap(f -> targets(f).stream())
                 .toList();

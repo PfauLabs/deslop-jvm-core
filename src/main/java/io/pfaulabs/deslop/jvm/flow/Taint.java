@@ -86,7 +86,9 @@ public final class Taint {
         var found = new ArrayList<Flow>();
         var everywhere = new TreeMap<String, Set<Integer>>();
         for (var source : sources) {
-            followOne(source, found, everywhere);
+            if (!isHarmlessParameter(source.method(), source.register())) {
+                followOne(source, found, everywhere);
+            }
         }
         return new Result(found, everywhere);
     }
@@ -186,14 +188,17 @@ public final class Taint {
         for (var index = 0; index < args.size() && index < parameters.size(); index++) {
             var dangers = reached.get(args.get(index));
             var parameter = parameters.get(index);
-            if (dangers != null
-                    && target.locals().stream().noneMatch(l -> l.register() == parameter && isHarmless(l.type()))) {
+            if (dangers != null && !isHarmlessParameter(target, parameter)) {
                 given.put(parameter, dangers);
             }
         }
         if (!given.isEmpty()) {
             pending.add(new Visit(target, given, way, false));
         }
+    }
+
+    private boolean isHarmlessParameter(Method method, int register) {
+        return method.locals().stream().anyMatch(l -> l.register() == register && isHarmless(l.type()));
     }
 
     private static List<Caller> plus(List<Caller> steps, Caller step) {
@@ -473,6 +478,11 @@ public final class Taint {
         for (var i : method.code()) {
             if (i.to() == register && keepsAll(i)) {
                 i.args().stream().filter(reached::containsKey).forEach(a -> cover(method, a, dangers, reached, safe));
+            } else if (i.to() == register
+                    && i.symbol().startsWith("java.net.UR")
+                    && i.name().equals("getHost")) {
+                // The rest of the address does not matter for which server it is.
+                cover(method, i.arg(0), Set.of(Danger.REQUEST), reached, safe);
             }
         }
     }
