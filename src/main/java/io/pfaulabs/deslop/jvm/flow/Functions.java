@@ -106,6 +106,22 @@ public final class Functions {
         return result.size() > FlowProgram.MAX_TARGETS ? List.of() : List.copyOf(result);
     }
 
+    /// The methods that an instruction runs: those that it calls, and the functions that it gives to a library to
+    /// run at once.
+    public List<Method> startedBy(Method method, Instruction i) {
+        if (!i.isCall() && i.op() != Op.NEW) {
+            return List.of();
+        }
+        var called = program.fewTargets(i);
+        if (!called.isEmpty() || !runsItsArguments(i)) {
+            return called;
+        }
+        return i.args().stream()
+                .flatMap(a -> in(method, a).stream())
+                .flatMap(f -> targets(f).stream())
+                .toList();
+    }
+
     /// The functions that a register may hold, as far as the method itself says so.
     List<Instruction> in(Method method, int register) {
         return origins(method, register).stream()
