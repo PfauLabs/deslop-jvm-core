@@ -39,6 +39,14 @@ final class Code {
         }
     }
 
+    /// A method that only calls another one.
+    static Code calling(String key, String called) {
+        var code = new Code(key);
+        code.put(Op.CALL_EXACT, called, "void", 0);
+        code.run(Op.RETURN, NOTHING, NOTHING);
+        return code;
+    }
+
     int parameter(String type) {
         parameters.add(registers);
         locals.add(new Method.Local(registers, "p" + registers, type));

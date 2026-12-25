@@ -99,8 +99,7 @@ public final class Remote {
             "getReferenceById",
             "flush",
             "getConverter",
-            "getCollectionName",
-            "createMimeMessage");
+            "getCollectionName");
 
     private static final List<String> WRITES = List.of(
             "add",

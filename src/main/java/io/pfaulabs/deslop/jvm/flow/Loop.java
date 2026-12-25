@@ -45,11 +45,6 @@ public record Loop(int collection, int element, int from, int to) {
                 || method.code().stream().anyMatch(i -> i.op() == Op.MOVE && i.to() == register && i.arg(0) == other);
     }
 
-    /// The registers whose values depend on the element at hand.
-    public TreeSet<Integer> dependents(Method method) {
-        return dependents(method, element, from, to);
-    }
-
     /// The registers in a part of a method whose values are made of the one in `register`.
     public static TreeSet<Integer> dependents(Method method, int register, int from, int to) {
         var found = new TreeSet<Integer>();

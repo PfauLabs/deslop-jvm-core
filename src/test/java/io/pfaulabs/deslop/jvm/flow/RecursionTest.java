@@ -11,17 +11,10 @@ final class RecursionTest {
         return new Recursion(Code.program(List.of(), methods)).circle(methods[0].build());
     }
 
-    private static Code calling(String key, String called) {
-        var code = new Code(key);
-        code.run(Op.CALL_EXACT, called, "void", 0);
-        code.run(Op.RETURN, NOTHING, NOTHING);
-        return code;
-    }
-
     @Test
     void findsACircleOfTwoMethods() {
-        var ping = calling("demo.Main#ping()", "demo.Main#pong()");
-        var pong = calling("demo.Main#pong()", "demo.Main#ping()");
+        var ping = Code.calling("demo.Main#ping()", "demo.Main#pong()");
+        var pong = Code.calling("demo.Main#pong()", "demo.Main#ping()");
 
         assertThat(circle(ping, pong)).extracting(step -> step.method().name()).containsExactly("ping", "pong");
     }
@@ -41,7 +34,7 @@ final class RecursionTest {
     void aServerThatLoopsForeverIsNoRecursion() {
         var code = new Code("demo.Main#serve()");
         code.jump(Op.JUMP, 0);
-        var other = calling("demo.Main#start()", "demo.Main#serve()");
+        var other = Code.calling("demo.Main#start()", "demo.Main#serve()");
 
         assertThat(circle(other, code)).isEmpty();
     }

@@ -74,6 +74,21 @@ public final class Taint {
     /// Reading a type from its name fails for all that are not one.
     private static final Set<String> PARSERS = Set.of("valueOf", "fromString", "parse", "parseInt", "parseLong");
 
+    /// Methods whose result still has all of the text that matters.
+    private static final Set<String> KEEP_ALL = Set.of(
+            "getCanonicalFile",
+            "getCanonicalPath",
+            "getParent",
+            "normalize",
+            "strip",
+            "toAbsolutePath",
+            "toLowerCase",
+            "toPath",
+            "toRealPath",
+            "toString",
+            "toUpperCase",
+            "trim");
+
     private final FlowProgram program;
     private final Functions functions;
     /// What is left of the dangers of a parameter in the result, by the key of the method and the number of the
@@ -118,11 +133,10 @@ public final class Taint {
                 }
                 enter(visit, i, reached, pending);
             }
-            if (visit.isReturned() && !passedOn(method, reached).isEmpty()) {
-                var left = passedOn(method, reached);
+            var left = passedOn(method, reached);
+            if (visit.isReturned() && !left.isEmpty()) {
                 for (var caller : program.callers(method)) {
-                    if (caller.call().to() != Instruction.NONE
-                            && !caller.call().type().equals("void")) {
+                    if (caller.call().to() != Instruction.NONE) {
                         pending.add(new Visit(
                                 caller.method(),
                                 Map.of(caller.call().to(), left),
@@ -165,14 +179,10 @@ public final class Taint {
         // `names.forEach(name -> ...)`
         var receiver = i.op() == Op.CALL ? reached.get(i.arg(0)) : null;
         if (receiver != null && functions.runsItsArguments(i)) {
-            for (var argument : i.args().subList(1, i.args().size())) {
-                for (var function : functions.in(visit.method(), argument)) {
-                    for (var target : functions.targets(function)) {
-                        if (!target.parameters().isEmpty()) {
-                            pending.add(new Visit(
-                                    target, Map.of(target.parameters().get(0), receiver), visit.through(), false));
-                        }
-                    }
+            for (var target : functions.givenTo(visit.method(), i)) {
+                if (!target.parameters().isEmpty()) {
+                    pending.add(
+                            new Visit(target, Map.of(target.parameters().get(0), receiver), visit.through(), false));
                 }
             }
         }
@@ -410,7 +420,7 @@ public final class Taint {
 
     /// `name.replaceAll("[^a-z]", "")` leaves nothing to worry about.
     private void removeReplaced(Method method, Instruction i, Set<Danger> dangers) {
-        if (!i.symbol().startsWith("java.lang.String#replace") || i.args().size() < 3) {
+        if (!i.symbol().startsWith("java.lang.String#replace")) {
             return;
         }
         for (var origin : functions.origins(method, i.arg(1))) {
@@ -494,14 +504,8 @@ public final class Taint {
         return switch (i.op()) {
             case MOVE, CAST -> true;
             case BINARY -> i.symbol().equals("+");
-            case NEW, CALL, CALL_STATIC -> {
-                var name = i.name();
-                yield (i.symbol().startsWith("java.") && TaintLibrary.isMaker(i))
-                        || Set.of("getParent", "normalize", "toAbsolutePath", "toRealPath", "toString", "trim", "strip")
-                                .contains(name)
-                        || Set.of("toLowerCase", "toUpperCase", "getCanonicalPath", "getCanonicalFile", "toPath")
-                                .contains(name);
-            }
+            case NEW, CALL, CALL_STATIC ->
+                (i.symbol().startsWith("java.") && TaintLibrary.isMaker(i)) || KEEP_ALL.contains(i.name());
             default -> false;
         };
     }
@@ -557,9 +561,7 @@ public final class Taint {
             checked.put(key, EnumSet.noneOf(Danger.class));
             var register = method.parameters().get(parameter);
             var reached = spread(method, Map.of(register, ALL), Map.of());
-            known = method.code().isEmpty()
-                    ? EnumSet.noneOf(Danger.class)
-                    : checkedIn(method, reached).getOrDefault(register, Set.of());
+            known = checkedIn(method, reached).getOrDefault(register, Set.of());
             checked.put(key, known);
         }
         return known;

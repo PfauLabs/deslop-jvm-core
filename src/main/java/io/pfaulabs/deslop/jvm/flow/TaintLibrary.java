@@ -217,7 +217,6 @@ final class TaintLibrary {
     private static final Map<String, Set<Danger>> CLEANERS = Map.of(
             "java.nio.file.Path#getFileName(", EnumSet.of(Danger.PATH),
             "java.io.File#getName(", EnumSet.of(Danger.PATH),
-            "java.io.File#getParent", EnumSet.noneOf(Danger.class),
             "java.net.URLEncoder#encode(", EnumSet.allOf(Danger.class),
             "java.net.URI#getHost(", EnumSet.of(Danger.PATH, Danger.REQUEST),
             "org.springframework.util.StringUtils#getFilename", EnumSet.of(Danger.PATH),

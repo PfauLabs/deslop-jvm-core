@@ -1,13 +1,14 @@
 package io.pfaulabs.deslop.jvm.flow;
 
-import static io.pfaulabs.deslop.jvm.flow.Code.NOTHING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.pfaulabs.deslop.jvm.flow.Remote.Kind;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+@NullMarked
 final class RemoteTest {
     private static final String UPDATE = "org.springframework.jdbc.core.JdbcTemplate#update(java.lang.String)";
     private static final String QUERY = "org.springframework.jdbc.core.JdbcTemplate#queryForList(java.lang.String)";
@@ -27,17 +28,10 @@ final class RemoteTest {
         });
     }
 
-    private static Code calling(String key, String called) {
-        var code = new Code(key);
-        code.put(Op.CALL_EXACT, called, "int", 0);
-        code.run(Op.RETURN, NOTHING, NOTHING);
-        return code;
-    }
-
     @Test
     void findsTheWayThroughOtherMethods() {
-        var main = calling("demo.Main#main()", "demo.Main#store()");
-        var store = calling("demo.Main#store()", UPDATE);
+        var main = Code.calling("demo.Main#main()", "demo.Main#store()");
+        var store = Code.calling("demo.Main#store()", UPDATE);
 
         var way = remote(false, main, store).way(main.build(), Kind.DATABASE);
 
@@ -48,8 +42,8 @@ final class RemoteTest {
 
     @Test
     void aCachedMethodMostlyAsksNobody() {
-        var main = calling("demo.Main#main()", "demo.Main#load()");
-        var load = calling("demo.Main#load()", QUERY);
+        var main = Code.calling("demo.Main#main()", "demo.Main#load()");
+        var load = Code.calling("demo.Main#load()", QUERY);
 
         assertThat(remote(true, main, load).way(main.build(), Kind.DATABASE)).isEmpty();
         assertThat(Remote.isWrite(remote(false, main, load).way(load.build(), Kind.DATABASE)))
