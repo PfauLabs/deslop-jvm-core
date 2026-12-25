@@ -18,7 +18,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.pfaulabs:deslop-jvm-core:0.1.5")
+    implementation("io.pfaulabs:deslop-jvm-core:0.2.0")
 }
 ```
 
@@ -26,7 +26,7 @@ dependencies {
 
 ```sh
 ./gradlew check jakiriCheck
-./gradlew publishToMavenLocal -PreleaseVersion=0.1.5
+./gradlew publishToMavenLocal -PreleaseVersion=0.2.0
 ```
 
 ## License
