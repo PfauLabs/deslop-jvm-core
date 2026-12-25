@@ -28,7 +28,7 @@ public final class Locks {
     private final Functions functions;
     /** The accesses by the key of the field. */
     private final Map<String, List<Access>> accesses = new TreeMap<>();
-    /** The locks that all callers of a private method hold. */
+    /** The locks that all callers of a method hold. */
     private final Map<String, Set<String>> heldByCallers = new HashMap<>();
 
     private final Set<String> construction = new HashSet<>();
@@ -230,18 +230,18 @@ public final class Locks {
     }
 
     private void apply(Method method, Instruction i, Set<String> now) {
-        if (i.op() == Op.LOCK) {
+        if (isTaking(i)) {
             now.add(nameOf(method, i.arg(0)));
-        } else if (i.op() == Op.UNLOCK) {
+        } else if (isGivingBack(i)) {
             now.remove(nameOf(method, i.arg(0)));
-        } else if (i.op() == Op.CALL && i.symbol().startsWith("java.util.concurrent.locks.")) {
-            var name = i.name();
-            if (TAKES.contains(name)) {
-                now.add(nameOf(method, i.arg(0)));
-            } else if (name.equals("unlock")) {
-                now.remove(nameOf(method, i.arg(0)));
-            }
         }
+    }
+
+    private static boolean isGivingBack(Instruction i) {
+        return i.op() == Op.UNLOCK
+                || (i.op() == Op.CALL
+                        && i.symbol().startsWith("java.util.concurrent.locks.")
+                        && i.name().equals("unlock"));
     }
 
     private boolean isSelf(Method method, int register) {
@@ -271,10 +271,7 @@ public final class Locks {
         var origins = functions.origins(method, register);
         if (origins.size() == 1) {
             var origin = origins.get(0);
-            if (origin.op() == Op.GET_FIELD) {
-                return origin.symbol();
-            }
-            if (origin.op() == Op.CONSTANT) {
+            if (origin.op() == Op.GET_FIELD || origin.op() == Op.CONSTANT) {
                 return origin.symbol();
             }
             if (origin.isCall() && !origin.args().isEmpty()) {

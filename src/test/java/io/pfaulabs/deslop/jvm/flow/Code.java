@@ -20,10 +20,10 @@ final class Code {
     }
 
     Code(String key, boolean isStatic) {
-        var name = key.substring(key.indexOf('#') + 1, key.indexOf('('));
+        var name = Keys.name(key);
         builder = Method.builder()
                 .key(key)
-                .owner(key.substring(0, key.indexOf('#')))
+                .owner(Keys.owner(key))
                 .name(name)
                 .file("Demo.java")
                 .isStatic(isStatic)

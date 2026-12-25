@@ -24,7 +24,7 @@ final class ExceptionsTest {
         main.put(Op.CALL_EXACT, "demo.Store#read()", "void", 0);
         main.run(Op.RETURN, NOTHING, NOTHING);
         var program = Code.program(LIBRARY, read(), main);
-        var exceptions = new Exceptions(program);
+        var exceptions = new Exceptions(program, new Functions(program));
         var method = main.build();
 
         var escapes = exceptions.of(method);
@@ -45,7 +45,8 @@ final class ExceptionsTest {
         main.run(Op.RETURN, NOTHING, NOTHING);
         main.region(0, 1, 2, "java.lang.Exception");
 
-        var exceptions = new Exceptions(Code.program(LIBRARY, read(), main));
+        var program = Code.program(LIBRARY, read(), main);
+        var exceptions = new Exceptions(program, new Functions(program));
 
         assertThat(exceptions.of(main.build())).isEmpty();
     }

@@ -20,10 +20,10 @@ final class Blocks {
         var code = method.code();
         var bounds = bounds(method);
         blockAt = new int[code.size() + 1];
-        for (var i = 0; i + 1 < bounds.size() && bounds.get(i) < code.size(); i++) {
+        for (var i = 0; i + 1 < bounds.size(); i++) {
             blockAt[bounds.get(i)] = i;
         }
-        for (var i = 0; i + 1 < bounds.size() && bounds.get(i) < code.size(); i++) {
+        for (var i = 0; i + 1 < bounds.size(); i++) {
             int from = bounds.get(i);
             int to = bounds.get(i + 1);
             var last = code.get(to - 1);

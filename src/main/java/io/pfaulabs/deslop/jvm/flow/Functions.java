@@ -100,8 +100,7 @@ public final class Functions {
         var result = new ArrayList<Method>();
         if (declared != null && !declared.isAbstract()) {
             result.add(declared);
-        }
-        if (declared == null || declared.isAbstract()) {
+        } else {
             program.overriders(function.symbol()).stream()
                     .filter(m -> !m.isAbstract())
                     .forEach(result::add);

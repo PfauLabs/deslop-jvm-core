@@ -4,12 +4,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap; // determinism: lookup only
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap; // determinism: lookup only
 import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public final class FlowProgram {
     private final Map<String, FieldInfo> fields = new TreeMap<>();
     private final Map<String, LibraryMethod> libraryMethods = new TreeMap<>();
     private final Map<String, List<Method>> overriders = new TreeMap<>();
-    private final Map<String, Set<String>> supertypes = new ConcurrentHashMap<>();
+    private final Map<String, Set<String>> supertypes = new HashMap<>();
     /** Filled when something first asks for it. */
     private final Map<String, List<Caller>> callers = new TreeMap<>();
 

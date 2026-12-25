@@ -194,7 +194,9 @@ public final class Values {
         }
         var instruction = method.code().get(writer);
         return switch (instruction.op()) {
-            case MOVE -> isStill(instruction.arg(0), writer) || assume(instruction.arg(0), isTrue, state, depth + 1);
+            case MOVE ->
+                // Nothing is known about a register that is written more than once.
+                writers[instruction.arg(0)] == Instruction.NONE || assume(instruction.arg(0), isTrue, state, depth + 1);
             case BINARY -> assumeComparison(instruction, isTrue, state);
             case IS_INSTANCE -> {
                 var value = state.get(instruction.arg(0));
@@ -207,11 +209,6 @@ public final class Values {
             case CALL, CALL_STATIC -> assumeCall(instruction, isTrue, state);
             default -> true;
         };
-    }
-
-    /** Whether nothing is known about the register from the instruction on, because it is written more than once. */
-    private boolean isStill(int register, int since) {
-        return writers[register] == Instruction.NONE && since >= 0;
     }
 
     private boolean assumeComparison(Instruction comparison, boolean isTrue, State state) {

@@ -87,9 +87,9 @@ public final class Exceptions {
     /** The escapes of each method by the type of the exception. */
     private final Map<String, Map<String, Escape>> byMethod = new HashMap<>();
 
-    public Exceptions(FlowProgram program) {
+    public Exceptions(FlowProgram program, Functions functions) {
         this.program = program;
-        this.functions = new Functions(program);
+        this.functions = functions;
         program.methods().forEach(m -> sources.put(m.key(), sourcesOf(m)));
         var callers = callers();
         var pending = new TreeSet<>(sources.keySet());

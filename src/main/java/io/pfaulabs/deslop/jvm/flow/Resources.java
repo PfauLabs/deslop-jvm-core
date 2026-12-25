@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -41,9 +42,9 @@ public final class Resources {
             "java.util.jar.JarFile",
             "java.util.zip.ZipFile");
 
-    /** Methods of libraries that open something, by the start of their keys. */
     private static final String CONNECTION = "java.sql.Connection#";
 
+    /** Methods of libraries that open something, by the start of their keys. */
     private static final List<String> OPENERS = List.of(
             "java.nio.file.Files#newInputStream(",
             "java.nio.file.Files#newOutputStream(",
@@ -128,9 +129,9 @@ public final class Resources {
         var isClosedHere = false;
         for (var i : code) {
             if (i.args().stream().anyMatch(aliases::contains)) {
-                var isClose = CLOSERS.contains(i.name()) && i.isCall();
+                var isClose = isClose(i, aliases);
                 isClosedHere |= isClose;
-                if (!isClose && isKept(i, aliases)) {
+                if (!isClose && isKept(i, aliases, 0)) {
                     return null;
                 }
             }
@@ -148,8 +149,7 @@ public final class Resources {
             }
             seen[index] = true;
             var i = code.get(index);
-            var isClose = i.isCall() && CLOSERS.contains(i.name()) && !i.args().isEmpty() && aliases.contains(i.arg(0));
-            if (isClose) {
+            if (isClose(i, aliases)) {
                 continue;
             }
             // A wrapper such as `JarInputStream` that fails at its first byte is not worth a second `try`.
@@ -169,6 +169,10 @@ public final class Resources {
             }
         }
         return null;
+    }
+
+    private static boolean isClose(Instruction i, Set<Integer> aliases) {
+        return i.isCall() && CLOSERS.contains(i.name()) && i.args().stream().anyMatch(aliases::contains);
     }
 
     /** Whether something outside of the program can make the call fail. */
@@ -204,10 +208,10 @@ public final class Resources {
     }
 
     /** Whether the instruction gives the object to someone who may close it later. */
-    private boolean isKept(Instruction i, Set<Integer> aliases) {
+    private boolean isKept(Instruction i, Set<Integer> aliases, int depth) {
         return switch (i.op()) {
             case RETURN, SET_FIELD, SET_ELEMENT, THROW, LAMBDA, METHOD_REFERENCE -> true;
-            case NEW, CALL, CALL_EXACT, CALL_STATIC -> !isWrapping(i) && isTakenBy(i, aliases, 0);
+            case NEW, CALL, CALL_EXACT, CALL_STATIC -> !isWrapping(i) && isTakenBy(i, aliases, depth);
             default -> false;
         };
     }
@@ -257,10 +261,7 @@ public final class Resources {
             for (var origin : unwrapped(method, i.arg(0))) {
                 var further = openedBy(method, origin, depth + 1);
                 if (further != null) {
-                    var way = new ArrayList<Method>();
-                    way.add(method);
-                    way.addAll(further);
-                    return List.copyOf(way);
+                    return Stream.concat(Stream.of(method), further.stream()).toList();
                 }
             }
         }
@@ -284,34 +285,9 @@ public final class Resources {
 
     /** Whether someone closes the object in the register or keeps it for later. */
     private boolean isTakenOver(Method method, int register, int depth) {
-        var aliases = new TreeSet<Integer>(Set.of(register));
-        for (var isChanged = true; isChanged; ) {
-            isChanged = false;
-            for (var i : method.code()) {
-                if (i.args().stream().noneMatch(aliases::contains)) {
-                    continue;
-                }
-                switch (i.op()) {
-                    case MOVE, CAST -> isChanged |= aliases.add(i.to());
-                    case RETURN, SET_FIELD, SET_ELEMENT, THROW, LAMBDA, METHOD_REFERENCE -> {
-                        return true;
-                    }
-                    case NEW, CALL, CALL_EXACT, CALL_STATIC -> {
-                        if (isWrapping(i)) {
-                            isChanged |= aliases.add(i.to());
-                        } else if (isTakenBy(i, aliases, depth)) {
-                            return true;
-                        } else if (returnsItself(i, aliases)) {
-                            isChanged |= aliases.add(i.to());
-                        }
-                    }
-                    default -> {
-                        // Looks at it at most.
-                    }
-                }
-            }
-        }
-        return false;
+        var aliases = aliases(method, register);
+        return method.code().stream()
+                .anyMatch(i -> i.args().stream().anyMatch(aliases::contains) && isKept(i, aliases, depth));
     }
 
     private static boolean isWrapping(Instruction i) {

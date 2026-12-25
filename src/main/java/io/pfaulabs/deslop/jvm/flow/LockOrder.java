@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /** Which locks the program takes while it holds others. Two threads that take a pair in opposite orders can block each other. */
@@ -87,10 +88,7 @@ public final class LockOrder {
     }
 
     private static List<Method> way(Method first, List<Method> rest) {
-        var way = new ArrayList<Method>();
-        way.add(first);
-        way.addAll(rest);
-        return way;
+        return Stream.concat(Stream.of(first), rest.stream()).toList();
     }
 
     private static void add(Map<String, List<Method>> all, @Nullable String lock, List<Method> way) {

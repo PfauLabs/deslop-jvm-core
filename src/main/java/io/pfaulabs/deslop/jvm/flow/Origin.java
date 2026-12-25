@@ -1,5 +1,7 @@
 package io.pfaulabs.deslop.jvm.flow;
 
+import java.util.Comparator;
+
 /**
  * Where an object comes from.
  *
@@ -26,17 +28,13 @@ public record Origin(Kind kind, String what, String method, int at) implements C
         UNKNOWN
     }
 
+    private static final Comparator<Origin> ORDER = Comparator.comparing(Origin::kind)
+            .thenComparing(Origin::what)
+            .thenComparing(Origin::method)
+            .thenComparingInt(Origin::at);
+
     @Override
     public int compareTo(Origin other) {
-        var byKind = kind.compareTo(other.kind);
-        if (byKind != 0) {
-            return byKind;
-        }
-        var byWhat = what.compareTo(other.what);
-        if (byWhat != 0) {
-            return byWhat;
-        }
-        var byMethod = method.compareTo(other.method);
-        return byMethod != 0 ? byMethod : Integer.compare(at, other.at);
+        return ORDER.compare(this, other);
     }
 }

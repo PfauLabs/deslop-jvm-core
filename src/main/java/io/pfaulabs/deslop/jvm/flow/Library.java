@@ -32,7 +32,7 @@ final class Library {
         var owner = Keys.owner(call.symbol());
         var name = Keys.member(call.symbol());
         var number = NUMBERS.get(name);
-        if (number != null && owner.startsWith("java.")) {
+        if (number != null) {
             return Value.UNKNOWN.with(number);
         }
         var kind = immutable(call, owner, name);

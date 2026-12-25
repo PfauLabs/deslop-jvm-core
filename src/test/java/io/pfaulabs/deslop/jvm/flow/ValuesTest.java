@@ -9,16 +9,15 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 final class ValuesTest {
-    private static Map<Integer, Truth> conditions(Code code, Code... others) {
-        var all = new Code[others.length + 1];
-        all[0] = code;
-        System.arraycopy(others, 0, all, 1, others.length);
+    private static Map<Integer, Truth> conditions(Code... methods) {
         var truths = new TreeMap<Integer, Truth>();
-        new Summaries(Code.program(List.of(), all)).valuesOf(code.build()).forEach((index, i, state) -> {
-            if (i.op() == Op.JUMP_IF) {
-                truths.put(index, state.get(i.arg(0)).truth());
-            }
-        });
+        new Summaries(Code.program(List.of(), methods))
+                .valuesOf(methods[0].build())
+                .forEach((index, i, state) -> {
+                    if (i.op() == Op.JUMP_IF) {
+                        truths.put(index, state.get(i.arg(0)).truth());
+                    }
+                });
         return truths;
     }
 

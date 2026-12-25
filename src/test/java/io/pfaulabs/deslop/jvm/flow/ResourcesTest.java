@@ -13,12 +13,10 @@ final class ResourcesTest {
     private static final String CLOSE = "java.io.InputStream#close()";
     private static final List<LibraryMethod> LIBRARY = List.of(new LibraryMethod(READ, List.of("java.io.IOException")));
 
-    private static List<Resources.Leak> leaks(Code code, Code... others) {
-        var all = new Code[others.length + 1];
-        all[0] = code;
-        System.arraycopy(others, 0, all, 1, others.length);
-        var program = Code.program(LIBRARY, all);
-        return new Resources(program, new Functions(program), new Exceptions(program)).leaks(code.build());
+    private static List<Resources.Leak> leaks(Code... methods) {
+        var program = Code.program(LIBRARY, methods);
+        var functions = new Functions(program);
+        return new Resources(program, functions, new Exceptions(program, functions)).leaks(methods[0].build());
     }
 
     @Test
