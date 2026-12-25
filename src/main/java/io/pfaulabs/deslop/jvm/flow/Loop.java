@@ -39,6 +39,12 @@ public record Loop(int collection, int element, int from, int to) {
         return loops;
     }
 
+    /// Whether a register holds the same as another one, maybe under the name of a variable.
+    public static boolean isSame(Method method, int register, int other) {
+        return register == other
+                || method.code().stream().anyMatch(i -> i.op() == Op.MOVE && i.to() == register && i.arg(0) == other);
+    }
+
     /// The registers whose values depend on the element at hand.
     public TreeSet<Integer> dependents(Method method) {
         return dependents(method, element, from, to);

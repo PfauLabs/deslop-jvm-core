@@ -82,6 +82,11 @@ public final class Functions {
                 .forEach(result::add);
     }
 
+    /// Whether anything in the program writes the field, be it only with a parameter.
+    public boolean isWritten(String field) {
+        return fieldWrites.containsKey(field);
+    }
+
     /// The instructions whose results the program puts into a field.
     public List<Instruction> writtenTo(String field) {
         return fieldWrites.getOrDefault(field, List.of()).stream()

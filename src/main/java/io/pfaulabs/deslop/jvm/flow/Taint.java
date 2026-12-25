@@ -12,9 +12,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 /// Follows text that someone outside of the program chooses to the calls where it can do harm.
+@RequiredArgsConstructor
 public final class Taint {
     /// What a text can do in the wrong place.
     public enum Danger {
@@ -65,6 +68,9 @@ public final class Taint {
     private static final Set<String> CHECKS =
             Set.of("matches", "matcher", "contains", "containsKey", "find", "test", "noneMatch", "anyMatch");
 
+    /// Methods that make a name which no file has yet.
+    private static final Pattern NAMES = Pattern.compile("(?i).*(?:random|uuid|hash|timeMillis|nanoTime|nextId)\\w*");
+
     /// Reading a type from its name fails for all that are not one.
     private static final Set<String> PARSERS = Set.of("valueOf", "fromString", "parse", "parseInt", "parseLong");
 
@@ -75,11 +81,6 @@ public final class Taint {
     private final Map<String, Set<Danger>> passed = new HashMap<>();
     /// The dangers that a method checks one of its parameters for, by the same key.
     private final Map<String, Set<Danger>> checked = new HashMap<>();
-
-    public Taint(FlowProgram program, Functions functions) {
-        this.program = program;
-        this.functions = functions;
-    }
 
     /// Finds the first way from each source to each call that acts on it.
     public Result follow(Collection<Source> sources) {
@@ -340,6 +341,7 @@ public final class Taint {
         return depth <= MAX_CALLS
                 && functions.origins(method, register).stream()
                         .anyMatch(o -> (o.op() == Op.CONSTANT && o.symbol().matches(".*[^/\\\\]"))
+                                || (o.isCall() && NAMES.matcher(o.name()).matches())
                                 || (o.op() == Op.BINARY && endsWithinName(method, o.arg(1), depth + 1)));
     }
 
@@ -495,7 +497,7 @@ public final class Taint {
             case NEW, CALL, CALL_STATIC -> {
                 var name = i.name();
                 yield (i.symbol().startsWith("java.") && TaintLibrary.isMaker(i))
-                        || Set.of("normalize", "toAbsolutePath", "toRealPath", "toString", "trim", "strip")
+                        || Set.of("getParent", "normalize", "toAbsolutePath", "toRealPath", "toString", "trim", "strip")
                                 .contains(name)
                         || Set.of("toLowerCase", "toUpperCase", "getCanonicalPath", "getCanonicalFile", "toPath")
                                 .contains(name);
@@ -521,6 +523,13 @@ public final class Taint {
             // `path.startsWith(root)`, but not `name.startsWith("tmp")`
             var isPath = position == 0 && !isConstant(method, call.arg(1));
             return isPath ? Set.of(Danger.PATH, Danger.REQUEST) : Set.of();
+        }
+        if (name.equals("equals") && call.args().size() == 2) {
+            // `folder.equals(path.getParent())`
+            return functions.origins(method, call.arg(position)).stream()
+                            .anyMatch(o -> o.symbol().startsWith("java.nio.file.Path#getParent("))
+                    ? Set.of(Danger.PATH)
+                    : Set.of();
         }
         if (!CHECKS.contains(name)) {
             return Set.of();
