@@ -37,6 +37,7 @@ public record CodeUnit(
         types.values().stream().filter(TypeInfo::isInProgram).forEach(t -> names.add(t.name()));
         for (var method : methods) {
             names.add(method.owner());
+            method.locals().forEach(l -> names.add(l.type()));
             names.addAll(method.thrown());
             method.regions().forEach(r -> names.addAll(r.types()));
             for (var instruction : method.code()) {

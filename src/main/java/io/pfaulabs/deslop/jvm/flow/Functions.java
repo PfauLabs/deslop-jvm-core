@@ -82,6 +82,11 @@ public final class Functions {
                 .forEach(result::add);
     }
 
+    /// Whether anything in the program writes the field, be it only with a parameter.
+    public boolean isWritten(String field) {
+        return fieldWrites.containsKey(field);
+    }
+
     /// The instructions whose results the program puts into a field.
     public List<Instruction> writtenTo(String field) {
         return fieldWrites.getOrDefault(field, List.of()).stream()
@@ -104,6 +109,27 @@ public final class Functions {
                     .forEach(result::add);
         }
         return result.size() > FlowProgram.MAX_TARGETS ? List.of() : List.copyOf(result);
+    }
+
+    /// The methods that an instruction runs: those that it calls, and the functions that it gives to a library to
+    /// run at once.
+    public List<Method> startedBy(Method method, Instruction i) {
+        if (!i.isCall() && i.op() != Op.NEW) {
+            return List.of();
+        }
+        var called = program.fewTargets(i);
+        if (!called.isEmpty() || !runsItsArguments(i)) {
+            return called;
+        }
+        return givenTo(method, i);
+    }
+
+    /// The methods behind the functions that a call gets as arguments.
+    public List<Method> givenTo(Method method, Instruction call) {
+        return call.args().stream()
+                .flatMap(a -> in(method, a).stream())
+                .flatMap(f -> targets(f).stream())
+                .toList();
     }
 
     /// The functions that a register may hold, as far as the method itself says so.
