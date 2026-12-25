@@ -111,7 +111,28 @@ final class TaintLibrary {
             sink(
                     Danger.REDIRECT,
                     "org.springframework.web.servlet.view.RedirectView#<init>(java.lang.String",
-                    RECEIVER));
+                    RECEIVER),
+            sink(Danger.XML, "javax.xml.parsers.DocumentBuilder#parse(", FIRST),
+            sink(Danger.XML, "javax.xml.parsers.SAXParser#parse(", FIRST),
+            sink(Danger.XML, "javax.xml.stream.XMLInputFactory#createXML", FIRST),
+            sink(Danger.XML, "javax.xml.transform.Transformer#transform(", FIRST),
+            sink(Danger.XML, "org.dom4j.io.SAXReader#read(", FIRST),
+            sink(Danger.XML, "org.jdom2.input.SAXBuilder#build(", FIRST),
+            sink(Danger.XML, "org.xml.sax.XMLReader#parse(", FIRST),
+            sink(Danger.OBJECT, "com.thoughtworks.xstream.XStream#fromXML(", FIRST),
+            sink(Danger.OBJECT, "java.beans.XMLDecoder#<init>(", RECEIVER),
+            sink(Danger.OBJECT, "java.io.ObjectInputStream#<init>(", RECEIVER),
+            sink(Danger.OBJECT, "org.apache.commons.lang3.SerializationUtils#deserialize(", RECEIVER),
+            sink(Danger.OBJECT, "org.springframework.util.SerializationUtils#deserialize(", RECEIVER));
+
+    /// What the content of a file or a request can do.
+    static final Set<Danger> CONTENT = Set.of(Danger.XML, Danger.OBJECT);
+
+    /// Whether the call returns the content of an upload.
+    static boolean isStream(Instruction call) {
+        return call.symbol().startsWith("org.springframework.web.multipart.MultipartFile#")
+                && (call.name().equals("getInputStream") || call.name().equals("getBytes"));
+    }
 
     /// Calls that act on an argument, for every program.
     static List<Sink> sinks(Instruction call) {
@@ -175,7 +196,12 @@ final class TaintLibrary {
 
     /// Methods and constructors that return something made of their arguments.
     private static final List<String> MAKERS = List.of(
+            "java.io.BufferedInputStream#<init>(",
+            "java.io.BufferedReader#<init>(",
+            "java.io.ByteArrayInputStream#<init>(",
             "java.io.File#<init>(",
+            "java.io.InputStreamReader#<init>(",
+            "java.io.StringReader#<init>(",
             "java.lang.String#<init>(",
             "java.lang.String#concat(",
             "java.lang.String#format",
@@ -194,6 +220,7 @@ final class TaintLibrary {
             "java.nio.file.Paths#get(",
             "java.util.ArrayList#<init>(",
             "java.util.Arrays#asList(",
+            "java.util.Base64.Decoder#decode(",
             "java.util.List#copyOf(",
             "java.util.List#of(",
             "java.util.Map#of(",
@@ -203,8 +230,11 @@ final class TaintLibrary {
             "java.util.Optional#orElse(",
             "java.util.Set#copyOf(",
             "java.util.Set#of(",
+            "java.util.zip.GZIPInputStream#<init>(",
+            "javax.xml.transform.stream.StreamSource#<init>(",
             "org.springframework.util.StringUtils#cleanPath(",
-            "org.springframework.util.StringUtils#trim");
+            "org.springframework.util.StringUtils#trim",
+            "org.xml.sax.InputSource#<init>(");
 
     private static final String APACHE_STRINGS = "org.apache.commons.lang3.StringUtils#";
 

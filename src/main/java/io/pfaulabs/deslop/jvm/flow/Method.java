@@ -2,6 +2,8 @@ package io.pfaulabs.deslop.jvm.flow;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
@@ -58,8 +60,31 @@ public record Method(
         return !isStatic && !isFunction;
     }
 
+    /// Whether the method can end without an exception once it has got to the instruction.
+    public boolean canReturnFrom(int index) {
+        var seen = new TreeSet<Integer>();
+        var pending = new TreeSet<Integer>(Set.of(index));
+        while (!pending.isEmpty()) {
+            var at = pending.pollFirst();
+            if (at >= code.size() || !seen.add(at)) {
+                continue;
+            }
+            var i = code.get(at);
+            if (i.op() == Op.RETURN) {
+                return true;
+            }
+            if (i.fallsThrough()) {
+                pending.add(at + 1);
+            }
+            if (i.target() != Instruction.NONE) {
+                pending.add(i.target());
+            }
+        }
+        return false;
+    }
+
     /// The regions that an exception of an instruction may go to, up to the first one that lets none past.
-    List<Region> handlersAt(int index) {
+    public List<Region> handlersAt(int index) {
         var found = new ArrayList<Region>();
         for (var region : regions) {
             if (region.covers(index)) {

@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap; // determinism: lookup only
+import java.util.HashSet; // determinism: lookup only
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -162,6 +163,32 @@ public final class Remote {
         return way.stream()
                 .flatMap(step -> Stream.of(step.call().name(), step.method().name()))
                 .anyMatch(name -> WRITES.stream().anyMatch(name::startsWith));
+    }
+
+    /// The calls from one of a method to a change of the database that it leads to, or an empty list.
+    public List<Caller> wayToChange(Method method, Instruction call) {
+        var seen = new HashSet<String>();
+        var pending = new ArrayDeque<List<Caller>>();
+        pending.add(List.of(new Caller(method, call)));
+        while (!pending.isEmpty()) {
+            var way = pending.remove();
+            var last = way.get(way.size() - 1);
+            if (kindOf(last.call()) == Kind.DATABASE && isWrite(List.of(last))) {
+                return way;
+            }
+            if (way.size() < MAX_CALLS) {
+                for (var target : run(last.method(), last.call())) {
+                    if (seen.add(target.key())) {
+                        for (var i : target.code()) {
+                            var further = new ArrayList<>(way);
+                            further.add(new Caller(target, i));
+                            pending.add(List.copyOf(further));
+                        }
+                    }
+                }
+            }
+        }
+        return List.of();
     }
 
     /// The calls from one of a method to the request that it leads to, or an empty list if it leads to none.

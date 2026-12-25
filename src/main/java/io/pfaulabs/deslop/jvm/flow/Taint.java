@@ -30,7 +30,11 @@ public final class Taint {
         /// Decides which server is asked.
         REQUEST,
         /// Decides where the browser of the user goes next.
-        REDIRECT
+        REDIRECT,
+        /// Is read as XML, which can name files and servers to load.
+        XML,
+        /// Becomes objects of classes that it chooses itself.
+        OBJECT
     }
 
     /// Where the text comes in.
@@ -421,6 +425,11 @@ public final class Taint {
                 result.remove(Danger.REQUEST);
                 result.remove(Danger.REDIRECT);
             }
+        }
+        if (TaintLibrary.isStream(i)) {
+            result.addAll(reached.getOrDefault(i.arg(0), Set.of()));
+            // Only a parser makes something of the bytes of a file.
+            result.retainAll(TaintLibrary.CONTENT);
         }
         result.removeAll(TaintLibrary.cleaned(i));
         removeReplaced(method, i, result);
