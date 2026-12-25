@@ -20,9 +20,7 @@ final class ExceptionsTest {
 
     @Test
     void followsAnExceptionThroughCalls() {
-        var main = new Code("demo.Main#main()");
-        main.put(Op.CALL_EXACT, "demo.Store#read()", "void", 0);
-        main.run(Op.RETURN, NOTHING, NOTHING);
+        var main = Code.calling("demo.Main#main()", "demo.Store#read()");
         var program = Code.program(LIBRARY, read(), main);
         var exceptions = new Exceptions(program, new Functions(program));
         var method = main.build();

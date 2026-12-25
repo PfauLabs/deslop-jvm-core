@@ -49,12 +49,8 @@ final class LocksTest {
 
     @Test
     void findsLocksTakenInBothOrders() {
-        var first = new Code("demo.A#one()").locked();
-        first.put(Op.CALL_EXACT, "demo.B#two()", "void", 0);
-        first.run(Op.RETURN, NOTHING, NOTHING);
-        var second = new Code("demo.B#three()").locked();
-        second.put(Op.CALL_EXACT, "demo.A#four()", "void", 0);
-        second.run(Op.RETURN, NOTHING, NOTHING);
+        var first = Code.calling("demo.A#one()", "demo.B#two()").locked();
+        var second = Code.calling("demo.B#three()", "demo.A#four()").locked();
         var program = Code.program(
                 List.of(), first, second, new Code("demo.B#two()").locked(), new Code("demo.A#four()").locked());
 
