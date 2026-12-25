@@ -190,7 +190,7 @@ public final class ExternalResourceScanner {
 
     /// Comment-aware scan of JVM-language source text (Java, Kotlin, Groovy, Scala) that adds code
     /// and string-literal identifiers into `out` while skipping `//` line comments and
-    /// block comments (`/*` ... `*&#47;`).
+    /// block comments (`/*` ... `*/`).
     ///
     /// @param content source file text
     /// @param out mutable destination set
