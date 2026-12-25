@@ -1,8 +1,8 @@
 package io.pfaulabs.deslop.jvm.flow;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.TreeSet;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
@@ -63,9 +63,9 @@ public record Method(
     /// Whether the method can end without an exception once it has got to the instruction.
     public boolean canReturnFrom(int index) {
         var seen = new TreeSet<Integer>();
-        var pending = new TreeSet<Integer>(Set.of(index));
+        var pending = new ArrayDeque<Integer>(List.of(index));
         while (!pending.isEmpty()) {
-            var at = pending.pollFirst();
+            int at = pending.remove();
             if (at >= code.size() || !seen.add(at)) {
                 continue;
             }
