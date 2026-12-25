@@ -134,6 +134,6 @@ final class TaintTest {
         assertThat(parsed("getInputStream()", "java.io.InputStream"))
                 .extracting(Flow::danger)
                 .containsExactly(Danger.XML);
-        assertThat(parsed("getSize()", "long")).isEmpty();
+        assertThat(parsed("getOriginalFilename()", STRING)).isEmpty();
     }
 }

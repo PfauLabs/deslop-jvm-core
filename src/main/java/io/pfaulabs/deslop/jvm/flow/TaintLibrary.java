@@ -125,15 +125,6 @@ final class TaintLibrary {
             sink(Danger.OBJECT, "org.apache.commons.lang3.SerializationUtils#deserialize(", RECEIVER),
             sink(Danger.OBJECT, "org.springframework.util.SerializationUtils#deserialize(", RECEIVER));
 
-    /// What the content of a file or a request can do.
-    static final Set<Danger> CONTENT = Set.of(Danger.XML, Danger.OBJECT);
-
-    /// Whether the call returns the content of an upload.
-    static boolean isStream(Instruction call) {
-        return call.symbol().startsWith("org.springframework.web.multipart.MultipartFile#")
-                && (call.name().equals("getInputStream") || call.name().equals("getBytes"));
-    }
-
     /// Calls that act on an argument, for every program.
     static List<Sink> sinks(Instruction call) {
         return SINKS.stream().filter(s -> call.symbol().startsWith(s.method())).toList();
@@ -188,7 +179,9 @@ final class TaintLibrary {
             "java.util.Map.Entry#",
             "java.util.Optional#",
             "java.util.Set#",
-            "java.util.stream.Stream#");
+            "java.util.stream.Stream#",
+            "org.springframework.web.multipart.MultipartFile#getBytes(",
+            "org.springframework.web.multipart.MultipartFile#getInputStream(");
 
     static boolean isCarrier(Instruction call) {
         return CARRIERS.stream().anyMatch(call.symbol()::startsWith);
@@ -252,6 +245,9 @@ final class TaintLibrary {
                                 && (name.equals("add") || name.equals("addAll") || name.equals("addLast"))));
     }
 
+    /// Only a parser makes something of the bytes of a file.
+    private static final Set<Danger> ALL_BUT_CONTENT = EnumSet.complementOf(EnumSet.of(Danger.XML, Danger.OBJECT));
+
     /// What a method does away with, by the start of its key.
     private static final Map<String, Set<Danger>> CLEANERS = Map.of(
             "java.nio.file.Path#getFileName(", EnumSet.of(Danger.PATH),
@@ -260,7 +256,9 @@ final class TaintLibrary {
             "java.net.URI#getHost(", EnumSet.of(Danger.PATH, Danger.REQUEST, Danger.REDIRECT),
             "org.springframework.util.StringUtils#getFilename", EnumSet.of(Danger.PATH),
             "org.apache.commons.io.FilenameUtils#getName(", EnumSet.of(Danger.PATH),
-            "org.apache.commons.io.FilenameUtils#getBaseName(", EnumSet.of(Danger.PATH));
+            "org.apache.commons.io.FilenameUtils#getBaseName(", EnumSet.of(Danger.PATH),
+            "org.springframework.web.multipart.MultipartFile#getBytes(", ALL_BUT_CONTENT,
+            "org.springframework.web.multipart.MultipartFile#getInputStream(", ALL_BUT_CONTENT);
 
     static Set<Danger> cleaned(Instruction call) {
         for (var cleaner : CLEANERS.entrySet()) {

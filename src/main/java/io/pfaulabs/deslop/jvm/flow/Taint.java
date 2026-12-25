@@ -426,11 +426,6 @@ public final class Taint {
                 result.remove(Danger.REDIRECT);
             }
         }
-        if (TaintLibrary.isStream(i)) {
-            result.addAll(reached.getOrDefault(i.arg(0), Set.of()));
-            // Only a parser makes something of the bytes of a file.
-            result.retainAll(TaintLibrary.CONTENT);
-        }
         result.removeAll(TaintLibrary.cleaned(i));
         removeReplaced(method, i, result);
         return result;
