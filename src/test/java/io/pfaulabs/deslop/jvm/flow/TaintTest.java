@@ -71,7 +71,7 @@ final class TaintTest {
         assertThat(flows(name, main)).isEmpty();
     }
 
-    /// Asks for `url` and sends the browser there.
+    /// Sends the browser to `url` and returns.
     private static void redirect(Code code, int url) {
         var response = code.put(Op.GET_FIELD, "demo.Main#response", "jakarta.servlet.http.HttpServletResponse", 0);
         code.run(Op.CALL, REDIRECT, "void", response, url);

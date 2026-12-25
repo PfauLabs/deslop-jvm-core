@@ -354,9 +354,9 @@ public final class Taint {
             if (namesServer(method, left)) {
                 result.remove(Danger.REQUEST);
             }
-        }
-        if (isBehind && endsWithinName(method, left, 0)) {
-            result.remove(Danger.PATH);
+            if (endsWithinName(method, left, 0)) {
+                result.remove(Danger.PATH);
+            }
         }
         return result;
     }
@@ -554,12 +554,15 @@ public final class Taint {
             return ALL;
         }
         if (name.equals("startsWith")) {
-            // `path.startsWith(root)`, but not `name.startsWith("tmp")`
-            var isPath = position == 0 && !isConstant(method, call.arg(1));
-            // `url.startsWith("/")` keeps the browser on this server.
-            return isPath
-                    ? Set.of(Danger.PATH, Danger.REQUEST, Danger.REDIRECT)
-                    : position == 0 ? Set.of(Danger.REDIRECT) : Set.of();
+            if (position > 0) {
+                return Set.of();
+            }
+            // `path.startsWith(root)` keeps the file in its folder, and `url.startsWith("/")` the browser on this
+            // server, but `url.startsWith("http")` and `name.startsWith("tmp")` keep nothing.
+            if (!isConstant(method, call.arg(1))) {
+                return Set.of(Danger.PATH, Danger.REQUEST, Danger.REDIRECT);
+            }
+            return namesServer(method, call.arg(1)) ? Set.of(Danger.REDIRECT) : Set.of();
         }
         if (name.startsWith("equals") && call.args().size() >= 2) {
             // `folder.equals(path.getParent())` and `known.equals(url.getHost())`
