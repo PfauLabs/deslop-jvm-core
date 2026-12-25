@@ -28,7 +28,9 @@ public final class Taint {
         /// Runs as a command or as a script.
         COMMAND,
         /// Decides which server is asked.
-        REQUEST
+        REQUEST,
+        /// Decides where the browser of the user goes next.
+        REDIRECT
     }
 
     /// Where the text comes in.
@@ -222,6 +224,13 @@ public final class Taint {
 
     private Set<Danger> harm(Method method, Instruction i, Map<Integer, Set<Danger>> reached, boolean isWriteOnly) {
         var result = EnumSet.noneOf(Danger.class);
+        if (i.op() == Op.BINARY
+                && reached.getOrDefault(i.arg(1), Set.of()).contains(Danger.REDIRECT)
+                && functions.origins(method, i.arg(0)).stream()
+                        .anyMatch(o -> o.op() == Op.CONSTANT && o.symbol().equals("redirect:"))) {
+            // The name of a view in Spring.
+            result.add(Danger.REDIRECT);
+        }
         if (!i.isCall() && i.op() != Op.NEW) {
             return result;
         }
@@ -328,7 +337,7 @@ public final class Taint {
     private Set<Danger> result(Method method, Instruction i, Map<Integer, Set<Danger>> reached) {
         return switch (i.op()) {
             case MOVE, CAST, GET_ELEMENT, GET_FIELD -> reached.getOrDefault(i.arg(0), Set.of());
-            case BINARY -> i.symbol().equals("+") ? joined(method, i.arg(0), i.arg(1), reached) : Set.of();
+            case BINARY -> i.symbol().equals("+") ? joined(method, i, reached) : Set.of();
             case NEW, CALL, CALL_EXACT, CALL_STATIC -> ofCall(method, i, reached);
             default -> Set.of();
         };
@@ -336,15 +345,35 @@ public final class Taint {
 
     /// Behind the name of a server, text can no longer choose the server, and behind other letters `../` is no
     /// folder.
-    private Set<Danger> joined(Method method, int left, int right, Map<Integer, Set<Danger>> reached) {
-        var result = ofAny(List.of(left, right), reached);
-        if (!reached.containsKey(left) && namesServer(method, left)) {
-            result.remove(Danger.REQUEST);
-        }
-        if (!reached.containsKey(left) && endsWithinName(method, left, 0)) {
-            result.remove(Danger.PATH);
+    private Set<Danger> joined(Method method, Instruction join, Map<Integer, Set<Danger>> reached) {
+        var left = join.arg(0);
+        var result = ofAny(join.args(), reached);
+        var isBehind = startsFixed(method, left, reached, new TreeSet<>());
+        if (isBehind) {
+            result.remove(Danger.REDIRECT);
+            if (namesServer(method, left)) {
+                result.remove(Danger.REQUEST);
+            }
+            if (endsWithinName(method, left, 0)) {
+                result.remove(Danger.PATH);
+            }
         }
         return result;
+    }
+
+    /// Whether what a register holds starts with something that the text has no part in. That stays so in a loop of
+    /// `url = url + text`.
+    private static boolean startsFixed(
+            Method method, int register, Map<Integer, Set<Danger>> reached, Set<Integer> seen) {
+        if (!reached.containsKey(register) || !seen.add(register)) {
+            return true;
+        }
+        var writers = method.code().stream().filter(i -> i.to() == register).toList();
+        return !writers.isEmpty()
+                && writers.stream()
+                        .allMatch(i -> (i.op() == Op.MOVE
+                                        || (i.op() == Op.BINARY && i.symbol().equals("+")))
+                                && startsFixed(method, i.arg(0), reached, seen));
     }
 
     private boolean endsWithinName(Method method, int register, int depth) {
@@ -390,6 +419,7 @@ public final class Taint {
             // `base.resolve(name)` and `String.format("https://api/%s", name)`
             if (!reached.containsKey(i.args().isEmpty() ? Instruction.NONE : i.arg(0))) {
                 result.remove(Danger.REQUEST);
+                result.remove(Danger.REDIRECT);
             }
         }
         result.removeAll(TaintLibrary.cleaned(i));
@@ -494,7 +524,7 @@ public final class Taint {
                     && i.symbol().startsWith("java.net.UR")
                     && i.name().equals("getHost")) {
                 // The rest of the address does not matter for which server it is.
-                cover(method, i.arg(0), Set.of(Danger.REQUEST), reached, safe);
+                cover(method, i.arg(0), Set.of(Danger.REQUEST, Danger.REDIRECT), reached, safe);
             }
         }
     }
@@ -524,15 +554,26 @@ public final class Taint {
             return ALL;
         }
         if (name.equals("startsWith")) {
-            // `path.startsWith(root)`, but not `name.startsWith("tmp")`
-            var isPath = position == 0 && !isConstant(method, call.arg(1));
-            return isPath ? Set.of(Danger.PATH, Danger.REQUEST) : Set.of();
+            if (position > 0) {
+                return Set.of();
+            }
+            // `path.startsWith(root)` keeps the file in its folder, and `url.startsWith("/")` the browser on this
+            // server, but `url.startsWith("http")` and `name.startsWith("tmp")` keep nothing.
+            if (!isConstant(method, call.arg(1))) {
+                return Set.of(Danger.PATH, Danger.REQUEST, Danger.REDIRECT);
+            }
+            return namesServer(method, call.arg(1)) ? Set.of(Danger.REDIRECT) : Set.of();
         }
-        if (name.equals("equals") && call.args().size() == 2) {
-            // `folder.equals(path.getParent())`
-            return functions.origins(method, call.arg(position)).stream()
-                            .anyMatch(o -> o.symbol().startsWith("java.nio.file.Path#getParent("))
-                    ? Set.of(Danger.PATH)
+        if (name.startsWith("equals") && call.args().size() >= 2) {
+            // `folder.equals(path.getParent())` and `known.equals(url.getHost())`
+            var compared = functions.origins(method, call.arg(position)).stream()
+                    .map(Instruction::symbol)
+                    .toList();
+            if (compared.stream().anyMatch(s -> s.startsWith("java.nio.file.Path#getParent("))) {
+                return Set.of(Danger.PATH);
+            }
+            return compared.stream().anyMatch(s -> s.startsWith("java.net.UR") && s.contains("#getHost("))
+                    ? Set.of(Danger.REQUEST, Danger.REDIRECT)
                     : Set.of();
         }
         if (!CHECKS.contains(name)) {

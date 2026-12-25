@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 final class TaintTest {
     private static final String STRING = "java.lang.String";
     private static final String EXECUTE = "java.sql.Statement#executeQuery(java.lang.String)";
+    private static final String REDIRECT = "jakarta.servlet.http.HttpServletResponse#sendRedirect(java.lang.String)";
     private static final String CONTAINS = "java.util.Set#contains(java.lang.Object)";
 
     private static List<Flow> flows(int register, Code... methods) {
@@ -68,5 +69,47 @@ final class TaintTest {
         main.run(Op.RETURN, NOTHING, NOTHING);
 
         assertThat(flows(name, main)).isEmpty();
+    }
+
+    /// Sends the browser to `url` and returns.
+    private static void redirect(Code code, int url) {
+        var response = code.put(Op.GET_FIELD, "demo.Main#response", "jakarta.servlet.http.HttpServletResponse", 0);
+        code.run(Op.CALL, REDIRECT, "void", response, url);
+        code.run(Op.RETURN, NOTHING, NOTHING);
+    }
+
+    @Test
+    void aTextThatIsOnlyAppendedDoesNotChooseTheServer() {
+        var main = new Code("demo.Main#main(java.lang.String)");
+        var page = main.parameter(STRING);
+        var start = main.put(Op.CONSTANT, "https://example.com/", STRING);
+        var url = main.put(Op.MOVE, NOTHING, STRING, start);
+        var longer = main.put(Op.BINARY, "+", STRING, url, page);
+        main.write(url, longer);
+        redirect(main, url);
+
+        assertThat(flows(page, main)).isEmpty();
+    }
+
+    @Test
+    void followsTheAddressOfARedirect() {
+        var main = new Code("demo.Main#main(java.lang.String)");
+        var next = main.parameter(STRING);
+        redirect(main, next);
+
+        assertThat(flows(next, main)).extracting(Flow::danger).containsExactly(Danger.REDIRECT);
+    }
+
+    @Test
+    void aComparedHostIsNoDanger() {
+        var main = new Code("demo.Main#main(java.lang.String)");
+        var next = main.parameter(STRING);
+        var uri = main.put(Op.CALL_STATIC, "java.net.URI#create(java.lang.String)", "java.net.URI", next);
+        var host = main.put(Op.CALL, "java.net.URI#getHost()", STRING, uri);
+        var known = main.put(Op.CONSTANT, "example.com", STRING);
+        main.put(Op.CALL, "java.lang.String#equals(java.lang.Object)", "boolean", known, host);
+        redirect(main, next);
+
+        assertThat(flows(next, main)).isEmpty();
     }
 }

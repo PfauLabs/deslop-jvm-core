@@ -68,6 +68,11 @@ final class Code {
         return registers++;
     }
 
+    /// Puts what one register holds into another one that has a value already.
+    void write(int to, int from) {
+        add(Op.MOVE, to, NOTHING, NOTHING, Instruction.NONE, from);
+    }
+
     void run(Op op, String symbol, String type, Integer... args) {
         add(op, Instruction.NONE, symbol, type, Instruction.NONE, args);
     }

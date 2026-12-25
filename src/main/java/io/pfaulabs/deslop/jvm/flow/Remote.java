@@ -152,7 +152,7 @@ public final class Remote {
         if (SERVER.stream().anyMatch(call.symbol()::startsWith)) {
             return Kind.SERVER;
         }
-        var receiver = call.detail().isEmpty() ? Keys.owner(call.symbol()) : call.detail();
+        var receiver = call.receiverType();
         return call.symbol().startsWith("java.lang.Object#") ? null : types.kindOf(receiver);
     }
 

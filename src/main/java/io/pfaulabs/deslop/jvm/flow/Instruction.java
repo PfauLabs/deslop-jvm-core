@@ -41,6 +41,11 @@ public record Instruction(
         return Keys.name(symbol);
     }
 
+    /// The type of the object that a call is made on, or else the one that declares the method.
+    public String receiverType() {
+        return detail.isEmpty() ? Keys.owner(symbol) : detail;
+    }
+
     public boolean isCall() {
         return op == Op.CALL || op == Op.CALL_EXACT || op == Op.CALL_STATIC;
     }

@@ -62,4 +62,16 @@ final class LocksTest {
             assertThat(c.second().method().name()).isEqualTo("three");
         });
     }
+
+    @Test
+    void knowsWhatIsHeldAtACall() {
+        var locked = Code.calling("demo.Account#add()", "demo.Bank#ask()").locked();
+        var free = Code.calling("demo.Account#read()", "demo.Bank#ask()");
+        var program = Code.program(List.of(), locked, free);
+        var locks = new Locks(program, new Functions(program));
+
+        assertThat(program.methods())
+                .extracting(m -> locks.heldAt(m, m.code().get(0)))
+                .containsExactly(Set.of("this"), Set.of());
+    }
 }
