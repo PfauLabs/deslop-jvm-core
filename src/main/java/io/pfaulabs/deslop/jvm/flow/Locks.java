@@ -50,6 +50,12 @@ public final class Locks {
         }
     }
 
+    /// The locks held while a method runs one of its instructions, by names as in [Access#held].
+    public Set<String> heldAt(Method method, Instruction instruction) {
+        var held = heldIn(method).get(method.code().indexOf(instruction));
+        return held == null ? Set.of() : held;
+    }
+
     /// Whether the method takes the lock itself, rather than runs while a caller holds it.
     public boolean takes(Method method, String lock) {
         return method.lock().equals(lock)
@@ -271,7 +277,8 @@ public final class Locks {
             if (origin.op() == Op.GET_FIELD || origin.op() == Op.CONSTANT) {
                 return origin.symbol();
             }
-            if (origin.isCall() && !origin.args().isEmpty()) {
+            if (origin.symbol().startsWith("java.util.concurrent.locks.")
+                    && !origin.args().isEmpty()) {
                 // The read or write lock of a ReadWriteLock counts as the lock itself.
                 return nameOf(method, origin.arg(0));
             }

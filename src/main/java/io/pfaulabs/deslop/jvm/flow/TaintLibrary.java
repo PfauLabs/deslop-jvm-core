@@ -102,7 +102,16 @@ final class TaintLibrary {
             sink(Danger.REQUEST, "org.springframework.web.client.RestClient.UriSpec#uri(", FIRST),
             sink(Danger.REQUEST, "org.springframework.web.reactive.function.client.WebClient.UriSpec#uri(", FIRST),
             sink(Danger.REQUEST, "okhttp3.Request.Builder#url(", FIRST),
-            sink(Danger.REQUEST, "org.jsoup.Jsoup#connect(", RECEIVER));
+            sink(Danger.REQUEST, "org.jsoup.Jsoup#connect(", RECEIVER),
+            sink(Danger.REDIRECT, "jakarta.servlet.http.HttpServletResponse#sendRedirect(", FIRST),
+            sink(Danger.REDIRECT, "javax.servlet.http.HttpServletResponse#sendRedirect(", FIRST),
+            sink(Danger.REDIRECT, "jakarta.ws.rs.core.Response#seeOther(", RECEIVER),
+            sink(Danger.REDIRECT, "jakarta.ws.rs.core.Response#temporaryRedirect(", RECEIVER),
+            sink(Danger.REDIRECT, "org.springframework.http.HttpHeaders#setLocation(", FIRST),
+            sink(
+                    Danger.REDIRECT,
+                    "org.springframework.web.servlet.view.RedirectView#<init>(java.lang.String",
+                    RECEIVER));
 
     /// Calls that act on an argument, for every program.
     static List<Sink> sinks(Instruction call) {
@@ -218,7 +227,7 @@ final class TaintLibrary {
             "java.nio.file.Path#getFileName(", EnumSet.of(Danger.PATH),
             "java.io.File#getName(", EnumSet.of(Danger.PATH),
             "java.net.URLEncoder#encode(", EnumSet.allOf(Danger.class),
-            "java.net.URI#getHost(", EnumSet.of(Danger.PATH, Danger.REQUEST),
+            "java.net.URI#getHost(", EnumSet.of(Danger.PATH, Danger.REQUEST, Danger.REDIRECT),
             "org.springframework.util.StringUtils#getFilename", EnumSet.of(Danger.PATH),
             "org.apache.commons.io.FilenameUtils#getName(", EnumSet.of(Danger.PATH),
             "org.apache.commons.io.FilenameUtils#getBaseName(", EnumSet.of(Danger.PATH));
