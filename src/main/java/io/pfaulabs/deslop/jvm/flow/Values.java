@@ -14,7 +14,7 @@ public final class Values {
     /** Is told about each instruction that can run, with what is known right before it. */
     @FunctionalInterface
     public interface Visitor {
-        void visit(int index, Instruction instruction, State before);
+        void visit(int index, Instruction instruction, Registers before);
     }
 
     private static final int WIDEN_AFTER = 3;
@@ -26,7 +26,7 @@ public final class Values {
     private final Summaries summaries;
     private final Method method;
     private final Blocks blocks;
-    private final @Nullable State[] entries;
+    private final @Nullable Registers[] entries;
     /** The only instruction that writes a register, or {@link Instruction#NONE} if there are several. */
     private final int[] writers;
     /** The registers that hold something in more than one block. */
@@ -39,7 +39,7 @@ public final class Values {
         this.summaries = summaries;
         this.method = method;
         this.blocks = new Blocks(method);
-        this.entries = new State[blocks.size()];
+        this.entries = new Registers[blocks.size()];
         this.writers = new int[method.registers()];
         this.isShared = new boolean[method.registers()];
         this.isTooLarge = method.code().size() > MAX_INSTRUCTIONS;
@@ -93,7 +93,7 @@ public final class Values {
     }
 
     private void run() {
-        var start = new State(method.registers());
+        var start = new Registers(method.registers());
         for (var i = 0; i < method.parameters().size(); i++) {
             var isThis = i == 0 && method.hasReceiver();
             var origin = new Origin(Origin.Kind.PARAMETER, String.valueOf(i), method.key(), Instruction.NONE);
@@ -149,7 +149,7 @@ public final class Values {
         return "";
     }
 
-    private void branch(Instruction jump, int index, State state, int[] visits, SortedSet<Integer> pending) {
+    private void branch(Instruction jump, int index, Registers state, int[] visits, SortedSet<Integer> pending) {
         var condition = state.get(jump.arg(0)).truth();
         if (condition != Truth.NO) {
             var taken = state.copy();
@@ -165,7 +165,7 @@ public final class Values {
         }
     }
 
-    private void flow(State state, int to, int[] visits, SortedSet<Integer> pending) {
+    private void flow(Registers state, int to, int[] visits, SortedSet<Integer> pending) {
         var known = entries[to];
         if (known == null) {
             var entry = state.copy();
@@ -186,7 +186,7 @@ public final class Values {
     // --- what a condition says
 
     /** Adds what follows from a boolean register being true or false, and says whether that is possible at all. */
-    private boolean assume(int register, boolean isTrue, State state, int depth) {
+    private boolean assume(int register, boolean isTrue, Registers state, int depth) {
         state.set(register, Value.of(isTrue));
         var writer = writers[register];
         if (writer == Instruction.NONE || depth > MAX_CHAIN) {
@@ -211,7 +211,7 @@ public final class Values {
         };
     }
 
-    private boolean assumeComparison(Instruction comparison, boolean isTrue, State state) {
+    private boolean assumeComparison(Instruction comparison, boolean isTrue, Registers state) {
         var operator = isTrue ? comparison.symbol() : negated(comparison.symbol());
         var a = comparison.arg(0);
         var b = comparison.arg(1);
@@ -238,7 +238,7 @@ public final class Values {
         };
     }
 
-    private boolean assumeSame(int register, int same, State state) {
+    private boolean assumeSame(int register, int same, Registers state) {
         var value = state.get(register);
         var other = state.get(same);
         if (other.nullness() == Nullness.NULL) {
@@ -260,7 +260,7 @@ public final class Values {
         return true;
     }
 
-    private void assumeOther(int register, Value other, State state) {
+    private void assumeOther(int register, Value other, Registers state) {
         var value = state.get(register);
         var constants = other.constants();
         if (other.nullness() == Nullness.NULL) {
@@ -270,7 +270,7 @@ public final class Values {
         }
     }
 
-    private boolean assumeCall(Instruction call, boolean isTrue, State state) {
+    private boolean assumeCall(Instruction call, boolean isTrue, Registers state) {
         if (isEquality(call)) {
             var a = call.arg(0);
             var b = call.arg(1);
@@ -300,7 +300,7 @@ public final class Values {
     }
 
     /** Notes a new fact about a register, and about the variable or field that it is a copy of. */
-    private void learn(int register, Value value, State state) {
+    private void learn(int register, Value value, Registers state) {
         state.set(register, value);
         var writer = writers[register];
         for (var steps = 0; writer != Instruction.NONE && steps < MAX_CHAIN; steps++) {
@@ -345,7 +345,7 @@ public final class Values {
     // --- what an instruction does
 
     /** Changes the state as the instruction does, and says whether the next one runs. */
-    private boolean step(int index, State state) {
+    private boolean step(int index, Registers state) {
         var i = method.code().get(index);
         switch (i.op()) {
             case CONSTANT -> write(i, constant(i), state);
@@ -382,7 +382,7 @@ public final class Values {
         return true;
     }
 
-    private static void write(Instruction i, Value value, State state) {
+    private static void write(Instruction i, Value value, Registers state) {
         state.forgetObject(i.to());
         state.set(i.to(), value);
     }
@@ -420,7 +420,7 @@ public final class Values {
                 : register;
     }
 
-    private Value getField(Instruction i, int index, State state) {
+    private Value getField(Instruction i, int index, Registers state) {
         var place = placeOf(i);
         var known = place == null ? null : state.field(place);
         if (known != null) {
@@ -440,7 +440,7 @@ public final class Values {
         return value;
     }
 
-    private void setField(Instruction i, State state) {
+    private void setField(Instruction i, Registers state) {
         state.forget(Set.of(i.symbol()));
         var place = placeOf(i);
         if (place != null) {
@@ -471,7 +471,7 @@ public final class Values {
                 : Value.UNKNOWN.with(Range.BOOLEAN);
     }
 
-    private static Value binary(Instruction i, State state) {
+    private static Value binary(Instruction i, Registers state) {
         var a = state.get(i.arg(0));
         var b = state.get(i.arg(1));
         var operator = i.symbol();
@@ -531,7 +531,7 @@ public final class Values {
     }
 
     /** What a call returns, or null if it never does. */
-    private @Nullable Value call(Instruction i, int index, State state) {
+    private @Nullable Value call(Instruction i, int index, Registers state) {
         if (isEquality(i)) {
             return Value.of(same(state.get(i.arg(0)), state.get(i.arg(1))));
         }
@@ -589,7 +589,7 @@ public final class Values {
     }
 
     /** What a method returns in terms of the arguments that it is given here. */
-    private static Value atCall(Value returned, Instruction i, State state) {
+    private static Value atCall(Value returned, Instruction i, Registers state) {
         var origins = new TreeSet<Origin>();
         Value given = null;
         for (var origin : returned.origins()) {
