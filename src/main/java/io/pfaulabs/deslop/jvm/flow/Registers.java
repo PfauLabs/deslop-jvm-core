@@ -7,24 +7,24 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /** What is known at one point of a method: the value of each register and of the fields that the code has seen. */
-public final class State {
+public final class Registers {
     private final Value[] registers;
     /** The values of fields by the object that they belong to. Any code that may write a field drops it. */
     private final TreeMap<String, Value> fields;
 
-    State(int size) {
+    Registers(int size) {
         registers = new Value[size];
         Arrays.fill(registers, Value.UNKNOWN);
         fields = new TreeMap<>();
     }
 
-    private State(State other) {
+    private Registers(Registers other) {
         registers = other.registers.clone();
         fields = new TreeMap<>(other.fields);
     }
 
-    State copy() {
-        return new State(this);
+    Registers copy() {
+        return new Registers(this);
     }
 
     public Value get(int register) {
@@ -63,7 +63,7 @@ public final class State {
     }
 
     /** Takes over what is true in both states, and says whether that is less than before. */
-    boolean join(State other, boolean widen) {
+    boolean join(Registers other, boolean widen) {
         var isChanged = false;
         for (var i = 0; i < registers.length; i++) {
             var joined = registers[i].join(other.registers[i]);
