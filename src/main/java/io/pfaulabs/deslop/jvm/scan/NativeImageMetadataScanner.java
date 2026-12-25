@@ -12,23 +12,19 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Lightweight zero-dependency scanner for GraalVM Native Image metadata files
- * ({@code jni-config.json}, {@code reflect-config.json}, and {@code reachability-metadata.json})
- * extracting declared type/member entries ({@code methods}, {@code fields}, and
- * {@code allDeclaredFields}/{@code allPublicFields}).
- */
+/// Lightweight zero-dependency scanner for GraalVM Native Image metadata files
+/// (`jni-config.json`, `reflect-config.json`, and `reachability-metadata.json`)
+/// extracting declared type/member entries (`methods`, `fields`, and
+/// `allDeclaredFields`/`allPublicFields`).
 @UtilityClass
 public final class NativeImageMetadataScanner {
 
-    /**
-     * Scans a GraalVM Native Image metadata JSON document into deterministic output collections.
-     *
-     * @param content raw JSON text
-     * @param outFqNames destination for discovered class FQCNs ({@code $} normalized to {@code .})
-     * @param outTypeMembers destination for explicit {@code fqName -> memberNames} entries
-     * @param outAllFieldsTypes destination for types declaring {@code allDeclaredFields} or {@code allPublicFields}
-     */
+    /// Scans a GraalVM Native Image metadata JSON document into deterministic output collections.
+    ///
+    /// @param content raw JSON text
+    /// @param outFqNames destination for discovered class FQCNs (`$` normalized to `.`)
+    /// @param outTypeMembers destination for explicit `fqName -> memberNames` entries
+    /// @param outAllFieldsTypes destination for types declaring `allDeclaredFields` or `allPublicFields`
     public static void scanContent(
             @Nullable String content,
             Set<String> outFqNames,

@@ -19,12 +19,10 @@ import java.util.stream.Stream;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Scans non-primary JVM inputs (resources, {@code META-INF/services}, Spring
- * {@code spring.factories} / {@code *.imports}, XML/YAML/properties/JSON, GraphQL schemas, and
- * sibling JVM-language source directories) so reflective and cross-language references keep
- * declarations live.
- */
+/// Scans non-primary JVM inputs (resources, `META-INF/services`, Spring
+/// `spring.factories` / `*.imports`, XML/YAML/properties/JSON, GraphQL schemas, and
+/// sibling JVM-language source directories) so reflective and cross-language references keep
+/// declarations live.
 @UtilityClass
 public final class ExternalResourceScanner {
     private static final long MAX_FILE_BYTES = 1024 * 1024;
@@ -53,26 +51,24 @@ public final class ExternalResourceScanner {
     private static final Set<String> GRAPHQL_EXTS = Set.of(".graphql", ".graphqls", ".gql");
     private static final Set<String> ALL_OTHER_LANG_EXTS = Set.of(".java", ".kt", ".kts", ".groovy", ".scala");
 
-    /** Sibling-language source extensions when Java is the primary analyzed language (used by jakiri). */
+    /// Sibling-language source extensions when Java is the primary analyzed language (used by jakiri).
     public static final Set<String> JAVA_SIBLING_EXTENSIONS = Set.of(".kt", ".kts", ".groovy", ".scala");
 
-    /** Sibling-language source extensions when Kotlin is the primary analyzed language (used by kotachi). */
+    /// Sibling-language source extensions when Kotlin is the primary analyzed language (used by kotachi).
     public static final Set<String> KOTLIN_SIBLING_EXTENSIONS = Set.of(".java", ".groovy", ".scala");
 
-    /**
-     * Aggregated external resource and sibling-source references with deterministic sorted collections.
-     *
-     * @param serviceProviders service interfaces and implementations from {@code META-INF/services/},
-     *                         {@code META-INF/spring.factories}, and {@code META-INF/spring/*.imports}
-     * @param resourceFqNames fully-qualified class names referenced in resources or sibling sources
-     * @param otherLangIdentifiers code identifiers found outside comments in sibling-language sources
-     * @param graphqlTypeFields GraphQL schema {@code typeName -> fieldNames} mappings
-     * @param nativeImageMembers explicit member names ({@code fqName -> method/field names}) from
-     *                           GraalVM Native Image metadata ({@code jni-config.json}, {@code reflect-config.json},
-     *                           {@code reachability-metadata.json}) under {@code META-INF/native-image/}
-     * @param nativeImageAllFieldsTypes types declaring {@code allDeclaredFields} or {@code allPublicFields}
-     *                                  in Native Image metadata
-     */
+    /// Aggregated external resource and sibling-source references with deterministic sorted collections.
+    ///
+    /// @param serviceProviders service interfaces and implementations from `META-INF/services/`,
+    ///                         `META-INF/spring.factories`, and `META-INF/spring/*.imports`
+    /// @param resourceFqNames fully-qualified class names referenced in resources or sibling sources
+    /// @param otherLangIdentifiers code identifiers found outside comments in sibling-language sources
+    /// @param graphqlTypeFields GraphQL schema `typeName -> fieldNames` mappings
+    /// @param nativeImageMembers explicit member names (`fqName -> method/field names`) from
+    ///                           GraalVM Native Image metadata (`jni-config.json`, `reflect-config.json`,
+    ///                           `reachability-metadata.json`) under `META-INF/native-image/`
+    /// @param nativeImageAllFieldsTypes types declaring `allDeclaredFields` or `allPublicFields`
+    ///                                  in Native Image metadata
     public record ScanResult(
             Set<String> serviceProviders,
             Set<String> resourceFqNames,
@@ -80,7 +76,7 @@ public final class ExternalResourceScanner {
             Map<String, Set<String>> graphqlTypeFields,
             Map<String, Set<String>> nativeImageMembers,
             Set<String> nativeImageAllFieldsTypes) {
-        /** Backwards-compatible constructor without Native Image member metadata. */
+        /// Backwards-compatible constructor without Native Image member metadata.
         public ScanResult(
                 Set<String> serviceProviders,
                 Set<String> resourceFqNames,
@@ -89,7 +85,7 @@ public final class ExternalResourceScanner {
             this(serviceProviders, resourceFqNames, otherLangIdentifiers, graphqlTypeFields, Map.of(), Set.of());
         }
 
-        /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
+        /// Canonical constructor normalizing collections to deterministic unmodifiable sorted views.
         public ScanResult {
             serviceProviders = FrozenCollections.sortedSet(serviceProviders);
             resourceFqNames = FrozenCollections.sortedSet(resourceFqNames);
@@ -100,30 +96,27 @@ public final class ExternalResourceScanner {
         }
     }
 
-    /**
-     * Scans resource directories and sibling-language source directories deterministically using
-     * all known JVM sibling extensions. Prefer {@link #scan(Collection, Collection, Set)} with
-     * {@link #JAVA_SIBLING_EXTENSIONS} or {@link #KOTLIN_SIBLING_EXTENSIONS} so a shared source
-     * directory (such as {@code src/main/java} registered under {@code kotlin.srcDirs}) never
-     * causes primary-language files to count as sibling-language references to themselves.
-     *
-     * @param resourceDirs resource directories to scan (may be {@code null} or empty)
-     * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
-     * @return immutable deterministic {@link ScanResult}
-     */
+    /// Scans resource directories and sibling-language source directories deterministically using
+    /// all known JVM sibling extensions. Prefer [#scan(Collection, Collection, Set)] with
+    /// [#JAVA_SIBLING_EXTENSIONS] or [#KOTLIN_SIBLING_EXTENSIONS] so a shared source
+    /// directory (such as `src/main/java` registered under `kotlin.srcDirs`) never
+    /// causes primary-language files to count as sibling-language references to themselves.
+    ///
+    /// @param resourceDirs resource directories to scan (may be `null` or empty)
+    /// @param otherSourceDirs sibling-language source directories to scan (may be `null` or empty)
+    /// @return immutable deterministic [ScanResult]
     public static ScanResult scan(@Nullable Collection<Path> resourceDirs, @Nullable Collection<Path> otherSourceDirs) {
         return scan(resourceDirs, otherSourceDirs, ALL_OTHER_LANG_EXTS);
     }
 
-    /**
-     * Scans resource directories and sibling-language source directories deterministically,
-     * scanning only files matching {@code otherLangExtensions} inside {@code otherSourceDirs}.
-     *
-     * @param resourceDirs resource directories to scan (may be {@code null} or empty)
-     * @param otherSourceDirs sibling-language source directories to scan (may be {@code null} or empty)
-     * @param otherLangExtensions filename extensions (case-insensitive, including leading dot) to treat as sibling-language sources
-     * @return immutable deterministic {@link ScanResult}
-     */
+    /// Scans resource directories and sibling-language source directories deterministically,
+    /// scanning only files matching `otherLangExtensions` inside `otherSourceDirs`.
+    ///
+    /// @param resourceDirs resource directories to scan (may be `null` or empty)
+    /// @param otherSourceDirs sibling-language source directories to scan (may be `null` or empty)
+    /// @param otherLangExtensions filename extensions (case-insensitive, including leading dot) to treat as
+    /// sibling-language sources
+    /// @return immutable deterministic [ScanResult]
     public static ScanResult scan(
             @Nullable Collection<Path> resourceDirs,
             @Nullable Collection<Path> otherSourceDirs,
@@ -159,14 +152,12 @@ public final class ExternalResourceScanner {
                 nativeImageAllFieldsTypes);
     }
 
-    /**
-     * Extracts fully-qualified class names (at least two package segments plus an uppercase type
-     * name) from arbitrary text or string literals into {@code out}, normalizing nested {@code $}
-     * separators to {@code .}.
-     *
-     * @param text text or string literal to scan
-     * @param out mutable destination set
-     */
+    /// Extracts fully-qualified class names (at least two package segments plus an uppercase type
+    /// name) from arbitrary text or string literals into `out`, normalizing nested `$`
+    /// separators to `.`.
+    ///
+    /// @param text text or string literal to scan
+    /// @param out mutable destination set
     public static void scanTextForFqNames(@Nullable String text, Set<String> out) {
         if (text == null || text.length() < 5) {
             return;
@@ -197,14 +188,12 @@ public final class ExternalResourceScanner {
         }
     }
 
-    /**
-     * Comment-aware scan of JVM-language source text (Java, Kotlin, Groovy, Scala) that adds code
-     * and string-literal identifiers into {@code out} while skipping {@code //} line comments and
-     * block comments ({@code /*} ... <code>*&#47;</code>).
-     *
-     * @param content source file text
-     * @param out mutable destination set
-     */
+    /// Comment-aware scan of JVM-language source text (Java, Kotlin, Groovy, Scala) that adds code
+    /// and string-literal identifiers into `out` while skipping `//` line comments and
+    /// block comments (`/*` ... `*&#47;`).
+    ///
+    /// @param content source file text
+    /// @param out mutable destination set
     public static void scanSourceFileIdentifiers(@Nullable String content, Set<String> out) {
         if (content == null || content.isEmpty()) {
             return;

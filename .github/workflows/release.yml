@@ -23,7 +23,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          # Older versions of javadoc do not see Markdown comments and write empty pages.
+          java-version: "25"
 
       - uses: gradle/actions/setup-gradle@v4
 

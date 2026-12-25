@@ -10,26 +10,25 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** Which locks the program takes while it holds others. Two threads that take a pair in opposite orders can block each other. */
+/// Which locks the program takes while it holds others. Two threads that take a pair in opposite orders can block
+/// each other.
 public final class LockOrder {
-    /**
-     * A place that takes a lock while it holds another.
-     *
-     * @param instruction what takes the lock, or the call of a method that does
-     * @param through the methods from the one called to the one that takes the lock, empty if this method does
-     */
+    /// A place that takes a lock while it holds another.
+    ///
+    /// @param instruction what takes the lock, or the call of a method that does
+    /// @param through the methods from the one called to the one that takes the lock, empty if this method does
     public record Step(Method method, Instruction instruction, String held, String taken, List<Method> through) {}
 
-    /** Two locks that are taken in both orders. */
+    /// Two locks that are taken in both orders.
     public record Conflict(Step first, Step second) {}
 
     private static final int MAX_DEPTH = 6;
 
     private final FlowProgram program;
     private final Locks locks;
-    /** The locks that a method takes, itself or through others, with the way there. */
+    /// The locks that a method takes, itself or through others, with the way there.
     private final Map<String, Map<String, List<Method>>> taken = new HashMap<>();
-    /** The first step for each pair, by the lock held and the one taken. */
+    /// The first step for each pair, by the lock held and the one taken.
     private final Map<String, Map<String, Step>> steps = new TreeMap<>();
 
     public LockOrder(FlowProgram program, Locks locks) {

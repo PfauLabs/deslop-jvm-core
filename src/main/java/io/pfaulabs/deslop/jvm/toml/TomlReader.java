@@ -6,30 +6,24 @@ import java.util.Objects;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Dependency-free strict subset TOML reader shared by configuration files and declarative library
- * model packs. Supports top-level keys, {@code [table]} / {@code [section.subsection]} headers,
- * single- and double-quoted strings, booleans, and single- or multi-line string arrays.
- */
+/// Dependency-free strict subset TOML reader shared by configuration files and declarative library
+/// model packs. Supports top-level keys, `[table]` / `[section.subsection]` headers,
+/// single- and double-quoted strings, booleans, and single- or multi-line string arrays.
 @UtilityClass
 public final class TomlReader {
-    /**
-     * A single parsed key-value entry in a TOML document.
-     *
-     * @param table enclosing {@code [table]} header, or {@code ""} for top-level entries
-     * @param key trimmed key name
-     * @param rawValue trimmed raw value text (joined across lines for multi-line arrays)
-     * @param line 1-based line number where the key appeared
-     */
+    /// A single parsed key-value entry in a TOML document.
+    ///
+    /// @param table enclosing `[table]` header, or `""` for top-level entries
+    /// @param key trimmed key name
+    /// @param rawValue trimmed raw value text (joined across lines for multi-line arrays)
+    /// @param line 1-based line number where the key appeared
     public record Entry(String table, String key, String rawValue, int line) {}
 
-    /**
-     * Parses all key-value entries from {@code text}.
-     *
-     * @param text full TOML document text
-     * @param source human-readable source identifier used in {@link TomlParseException} messages
-     * @return immutable list of parsed entries in document order
-     */
+    /// Parses all key-value entries from `text`.
+    ///
+    /// @param text full TOML document text
+    /// @param source human-readable source identifier used in [TomlParseException] messages
+    /// @return immutable list of parsed entries in document order
     public static List<Entry> readEntries(String text, String source) {
         var entries = new ArrayList<Entry>();
         var rawLines = text.split("\n", -1);
@@ -75,14 +69,12 @@ public final class TomlReader {
         return List.copyOf(entries);
     }
 
-    /**
-     * Parses a strict TOML boolean ({@code true} or {@code false}).
-     *
-     * @param val trimmed raw value
-     * @param source source identifier for error reporting
-     * @param line 1-based line number for error reporting
-     * @return parsed boolean value
-     */
+    /// Parses a strict TOML boolean (`true` or `false`).
+    ///
+    /// @param val trimmed raw value
+    /// @param source source identifier for error reporting
+    /// @param line 1-based line number for error reporting
+    /// @return parsed boolean value
     public static boolean parseBool(@Nullable String val, String source, int line) {
         if (Objects.equals(val, "true")) {
             return true;
@@ -93,14 +85,12 @@ public final class TomlReader {
         throw new TomlParseException(source, line, "expected boolean, got `" + val + "`");
     }
 
-    /**
-     * Parses a single- or double-quoted TOML string.
-     *
-     * @param val trimmed raw value
-     * @param source source identifier for error reporting
-     * @param line 1-based line number for error reporting
-     * @return unescaped string value
-     */
+    /// Parses a single- or double-quoted TOML string.
+    ///
+    /// @param val trimmed raw value
+    /// @param source source identifier for error reporting
+    /// @param line 1-based line number for error reporting
+    /// @return unescaped string value
     public static String parseString(@Nullable String val, String source, int line) {
         if (val == null || val.isEmpty()) {
             throw new TomlParseException(source, line, "expected string, got `" + val + "`");
@@ -117,14 +107,12 @@ public final class TomlReader {
         return sb.toString();
     }
 
-    /**
-     * Parses a TOML array of single- or double-quoted strings.
-     *
-     * @param val trimmed raw value
-     * @param source source identifier for error reporting
-     * @param line 1-based line number for error reporting
-     * @return immutable list of parsed strings
-     */
+    /// Parses a TOML array of single- or double-quoted strings.
+    ///
+    /// @param val trimmed raw value
+    /// @param source source identifier for error reporting
+    /// @param line 1-based line number for error reporting
+    /// @return immutable list of parsed strings
     public static List<String> parseStringList(@Nullable String val, String source, int line) {
         if (val == null || !val.startsWith("[") || !val.endsWith("]")) {
             throw new TomlParseException(source, line, "expected array of strings, got `" + val + "`");
@@ -164,12 +152,10 @@ public final class TomlReader {
         return List.copyOf(out);
     }
 
-    /**
-     * Strips any trailing {@code #} comment outside quoted string literals from a single line.
-     *
-     * @param line raw source line
-     * @return line prefix preceding the first unquoted {@code #}
-     */
+    /// Strips any trailing `#` comment outside quoted string literals from a single line.
+    ///
+    /// @param line raw source line
+    /// @return line prefix preceding the first unquoted `#`
     public static String stripComment(String line) {
         var i = 0;
         var len = line.length();

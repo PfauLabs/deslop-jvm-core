@@ -6,9 +6,7 @@ import java.util.Set;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Schema registry and inline-override validator for declarative JVM library models.
- */
+/// Schema registry and inline-override validator for declarative JVM library models.
 @UtilityClass
 final class ModelSchema {
     static final String REFLECTIVE_SERIALIZER = "reflection.reflective_serializer";

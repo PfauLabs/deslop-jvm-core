@@ -8,18 +8,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Which function literals and method references a register may hold, and which calls run them. */
+/// Which function literals and method references a register may hold, and which calls run them.
 public final class Functions {
     private static final int MAX_MOVES = 5;
     private static final int MAX_FIELDS = 2;
 
-    /** Methods of these packages that take a function run it before they return. */
+    /// Methods of these packages that take a function run it before they return.
     private static final Set<String> RUNS_NOW = Set.of("java.util", "java.util.stream", "java.util.function");
 
     private static final Set<String> COLLECTS_ONLY = Set.of("java.util.Comparator", "java.util.stream.Collectors");
 
     private final FlowProgram program;
-    /** Where each field is written, for fields that hold a function. */
+    /// Where each field is written, for fields that hold a function.
     private final Map<String, List<Write>> fieldWrites = new HashMap<>();
 
     private record Write(Method method, int register) {}
@@ -38,11 +38,9 @@ public final class Functions {
         }
     }
 
-    /**
-     * The methods of the program that run when something runs the object in a register.
-     *
-     * @param interfaceMethod what is called on it, such as {@code java.lang.Runnable#run()}
-     */
+    /// The methods of the program that run when something runs the object in a register.
+    ///
+    /// @param interfaceMethod what is called on it, such as `java.lang.Runnable#run()`
     public List<Method> codeOf(Method method, int register, String interfaceMethod) {
         var result = new LinkedHashSet<Method>();
         collectCode(method, register, interfaceMethod, result, 0);
@@ -73,7 +71,7 @@ public final class Functions {
         }
     }
 
-    /** The method that an object of the type runs, its own or that of the nearest superclass. */
+    /// The method that an object of the type runs, its own or that of the nearest superclass.
     private void implementation(String type, String interfaceMethod, Set<Method> result) {
         var candidates = program.overriders(interfaceMethod).stream()
                 .filter(m -> !m.isAbstract() && program.isSubtype(type, m.owner()))
@@ -84,14 +82,14 @@ public final class Functions {
                 .forEach(result::add);
     }
 
-    /** The instructions whose results the program puts into a field. */
+    /// The instructions whose results the program puts into a field.
     public List<Instruction> writtenTo(String field) {
         return fieldWrites.getOrDefault(field, List.of()).stream()
                 .flatMap(w -> origins(w.method(), w.register()).stream())
                 .toList();
     }
 
-    /** The code that a {@link Op#LAMBDA} or {@link Op#METHOD_REFERENCE} runs, as far as it is in the program. */
+    /// The code that a [Op#LAMBDA] or [Op#METHOD_REFERENCE] runs, as far as it is in the program.
     List<Method> targets(Instruction function) {
         var declared = program.method(function.symbol());
         if (function.op() == Op.LAMBDA) {
@@ -108,14 +106,14 @@ public final class Functions {
         return result.size() > FlowProgram.MAX_TARGETS ? List.of() : List.copyOf(result);
     }
 
-    /** The functions that a register may hold, as far as the method itself says so. */
+    /// The functions that a register may hold, as far as the method itself says so.
     List<Instruction> in(Method method, int register) {
         return origins(method, register).stream()
                 .filter(i -> i.op() == Op.LAMBDA || i.op() == Op.METHOD_REFERENCE)
                 .toList();
     }
 
-    /** The instructions whose results a register may hold, behind copies and casts. */
+    /// The instructions whose results a register may hold, behind copies and casts.
     public List<Instruction> origins(Method method, int register) {
         var found = new ArrayList<Instruction>();
         var seen = new TreeSet<Integer>();
@@ -138,7 +136,7 @@ public final class Functions {
         return found;
     }
 
-    /** Whether the instruction calls the method of a functional interface that is not in the program. */
+    /// Whether the instruction calls the method of a functional interface that is not in the program.
     boolean isInvocation(Instruction call) {
         if (call.op() != Op.CALL) {
             return false;
@@ -149,7 +147,7 @@ public final class Functions {
                 || owner.equals("java.util.concurrent.Callable");
     }
 
-    /** Whether a library method runs the functions it is given before it returns. */
+    /// Whether a library method runs the functions it is given before it returns.
     boolean runsItsArguments(Instruction call) {
         var owner = Keys.owner(call.symbol());
         var dot = owner.lastIndexOf('.');

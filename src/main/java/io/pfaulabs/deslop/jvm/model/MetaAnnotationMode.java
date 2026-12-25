@@ -3,25 +3,21 @@ package io.pfaulabs.deslop.jvm.model;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Controls how composed meta-annotations are expanded when matching framework annotations.
- */
+/// Controls how composed meta-annotations are expanded when matching framework annotations.
 public enum MetaAnnotationMode {
-    /** Expand both project-declared and external library meta-annotations. */
+    /// Expand both project-declared and external library meta-annotations.
     ALL,
-    /** Expand only meta-annotations declared inside the analyzed project. */
+    /// Expand only meta-annotations declared inside the analyzed project.
     PROJECT,
-    /** Do not expand meta-annotations; match direct annotations only. */
+    /// Do not expand meta-annotations; match direct annotations only.
     OFF;
 
-    /**
-     * Parses a configuration string ({@code all}, {@code project}, or {@code off}; case-insensitive).
-     * Null or blank defaults to {@link #ALL}.
-     *
-     * @param raw raw string value
-     * @param source source label for error messages
-     * @return parsed mode
-     */
+    /// Parses a configuration string (`all`, `project`, or `off`; case-insensitive).
+    /// Null or blank defaults to [#ALL].
+    ///
+    /// @param raw raw string value
+    /// @param source source label for error messages
+    /// @return parsed mode
     public static MetaAnnotationMode parse(@Nullable String raw, String source) {
         if (raw == null || raw.isBlank()) {
             return ALL;

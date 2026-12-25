@@ -12,13 +12,11 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
-/** The locks that a method holds at each access to a field. */
+/// The locks that a method holds at each access to a field.
 public final class Locks {
-    /**
-     * A read or a write of a field.
-     *
-     * @param held the locks held there: {@code this}, the key of a field with a lock object, or the name of a class
-     */
+    /// A read or a write of a field.
+    ///
+    /// @param held the locks held there: `this`, the key of a field with a lock object, or the name of a class
     public record Access(Method method, Instruction instruction, boolean isWrite, Set<String> held) {}
 
     static final String THIS = "this";
@@ -26,13 +24,13 @@ public final class Locks {
 
     private final FlowProgram program;
     private final Functions functions;
-    /** The accesses by the key of the field. */
+    /// The accesses by the key of the field.
     private final Map<String, List<Access>> accesses = new TreeMap<>();
-    /** The locks that all callers of a method hold. */
+    /// The locks that all callers of a method hold.
     private final Map<String, Set<String>> heldByCallers = new HashMap<>();
 
     private final Set<String> construction = new HashSet<>();
-    /** The locks that at least one caller of a method holds. */
+    /// The locks that at least one caller of a method holds.
     private final Map<String, Set<String>> heldBySomeCaller = new HashMap<>();
 
     public Locks(FlowProgram program, Functions functions) {
@@ -52,14 +50,14 @@ public final class Locks {
         }
     }
 
-    /** Whether the method takes the lock itself, rather than runs while a caller holds it. */
+    /// Whether the method takes the lock itself, rather than runs while a caller holds it.
     public boolean takes(Method method, String lock) {
         return method.lock().equals(lock)
                 || method.code().stream()
                         .anyMatch(i -> isTaking(i) && nameOf(method, i.arg(0)).equals(lock));
     }
 
-    /** Whether some caller holds the lock while it runs the method. */
+    /// Whether some caller holds the lock while it runs the method.
     public boolean isCalledWith(Method method, String lock) {
         return heldBySomeCaller.getOrDefault(method.key(), Set.of()).contains(lock);
     }
@@ -75,10 +73,9 @@ public final class Locks {
         return Collections.unmodifiableMap(accesses);
     }
 
-    /**
-     * What a method holds when it starts, because everything that calls it does. Methods that nothing in the program calls
-     * hold nothing. The others start out as holding every lock and lose those that some caller does not have.
-     */
+    /// What a method holds when it starts, because everything that calls it does. Methods that nothing in the
+    /// program calls hold nothing. The others start out as holding every lock and lose those that some caller does
+    /// not have.
     private void findCallers() {
         var calls = new ArrayList<Call>();
         for (var method : program.methods()) {
@@ -139,7 +136,7 @@ public final class Locks {
         }
     }
 
-    /** A call of the method by code that does not hold the lock, or null if there is none. */
+    /// A call of the method by code that does not hold the lock, or null if there is none.
     public FlowProgram.@Nullable Caller callerWithout(Method method, String lock) {
         for (var caller : program.callers(method)) {
             var held = heldIn(caller.method()).get(caller.method().code().indexOf(caller.call()));
@@ -150,7 +147,7 @@ public final class Locks {
         return null;
     }
 
-    /** Finds the methods that only constructors call, directly or through each other. */
+    /// Finds the methods that only constructors call, directly or through each other.
     private void findConstruction(List<Call> calls) {
         var callers = new TreeMap<String, Set<Method>>();
         calls.forEach(c ->
@@ -165,14 +162,14 @@ public final class Locks {
         }
     }
 
-    /** Whether the method only runs while its object is made, so that no other thread can have the object yet. */
+    /// Whether the method only runs while its object is made, so that no other thread can have the object yet.
     public boolean isConstruction(Method method) {
         return method.isConstructor() || method.name().startsWith("<") || construction.contains(method.key());
     }
 
     private record Call(Method from, int index, Method target, boolean isOnSameObject) {}
 
-    /** Whether the method runs the function in a register itself, as in {@code items.forEach(...)}. */
+    /// Whether the method runs the function in a register itself, as in `items.forEach(...)`.
     private boolean runsHere(Method method, int function) {
         var users =
                 method.code().stream().filter(i -> i.args().contains(function)).toList();
@@ -185,7 +182,7 @@ public final class Locks {
         return both;
     }
 
-    /** The locks held at each instruction, on every way to it, and null for one that nothing gets to. */
+    /// The locks held at each instruction, on every way to it, and null for one that nothing gets to.
     List<@Nullable Set<String>> heldIn(Method method) {
         var code = method.code();
         var held = new ArrayList<@Nullable Set<String>>(Collections.nCopies(code.size(), null));
@@ -250,12 +247,12 @@ public final class Locks {
                         .anyMatch(i -> i.op() == Op.GET_FIELD && i.symbol().contains("#this$"));
     }
 
-    /** What to call the lock in a register anywhere in the program, or null for one that only this method knows. */
+    /// What to call the lock in a register anywhere in the program, or null for one that only this method knows.
     @Nullable String globalName(Method method, int register) {
         return globalName(method, nameOf(method, register));
     }
 
-    /** The same for a name that {@link #heldIn} gives. */
+    /// The same for a name that [#heldIn] gives.
     static @Nullable String globalName(Method method, String name) {
         if (name.equals(THIS)) {
             return method.owner();
@@ -263,7 +260,7 @@ public final class Locks {
         return name.startsWith(method.key()) ? null : name;
     }
 
-    /** What to call the lock in a register, the same in every method that uses it. */
+    /// What to call the lock in a register, the same in every method that uses it.
     private String nameOf(Method method, int register) {
         if (isSelf(method, register)) {
             return THIS;

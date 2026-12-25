@@ -5,24 +5,20 @@ import java.util.Set;
 import java.util.TreeSet;
 import lombok.experimental.UtilityClass;
 
-/**
- * Dependency-free GraphQL SDL scanner for {@code *.graphql}, {@code *.graphqls}, and {@code *.gql}
- * schema files. Extracts {@code type}, {@code interface}, and {@code input} field names so
- * {@code graphql-java}, Netflix DGS, and Spring for GraphQL reflective property accessors stay live.
- */
+/// Dependency-free GraphQL SDL scanner for `*.graphql`, `*.graphqls`, and `*.gql`
+/// schema files. Extracts `type`, `interface`, and `input` field names so
+/// `graphql-java`, Netflix DGS, and Spring for GraphQL reflective property accessors stay live.
 @UtilityClass
 public final class GraphqlSchemaScanner {
     private static final Set<String> TYPE_KEYWORDS = Set.of("type", "interface", "input");
     private static final Set<String> TOP_LEVEL_KEYWORDS =
             Set.of("type", "interface", "input", "enum", "union", "scalar", "schema", "directive", "extend");
 
-    /**
-     * Parses GraphQL SDL {@code content} and adds discovered {@code typeName -> fieldNames}
-     * mappings into {@code out}.
-     *
-     * @param content GraphQL SDL source text
-     * @param out mutable destination map populated with sorted field-name sets per type
-     */
+    /// Parses GraphQL SDL `content` and adds discovered `typeName -> fieldNames`
+    /// mappings into `out`.
+    ///
+    /// @param content GraphQL SDL source text
+    /// @param out mutable destination map populated with sorted field-name sets per type
     public static void scanContent(String content, Map<String, Set<String>> out) {
         if (content.isEmpty()) {
             return;

@@ -2,7 +2,7 @@ package io.pfaulabs.deslop.jvm.flow;
 
 import org.jspecify.annotations.Nullable;
 
-/** The integers from {@code min} to {@code max}. A boolean is 0 or 1. */
+/// The integers from `min` to `max`. A boolean is 0 or 1.
 public record Range(long min, long max) {
     static final Range BOOLEAN = new Range(0, 1);
     private static final Range INT = new Range(Integer.MIN_VALUE, Integer.MAX_VALUE);
@@ -12,7 +12,7 @@ public record Range(long min, long max) {
         return new Range(value, value);
     }
 
-    /** All the values of an integer type, or null for another type. */
+    /// All the values of an integer type, or null for another type.
     static @Nullable Range ofType(String type) {
         return switch (type) {
             case "boolean" -> BOOLEAN;
@@ -33,14 +33,14 @@ public record Range(long min, long max) {
         return new Range(Math.min(min, other.min), Math.max(max, other.max));
     }
 
-    /** What is in both, or null if nothing is. */
+    /// What is in both, or null if nothing is.
     @Nullable Range meet(Range other) {
         var low = Math.max(min, other.min);
         var high = Math.min(max, other.max);
         return low > high ? null : new Range(low, high);
     }
 
-    /** The result of an operator on values of {@code type}, or all of its values if it may overflow. */
+    /// The result of an operator on values of `type`, or all of its values if it may overflow.
     static @Nullable Range compute(String operator, Range a, Range b, String type) {
         var all = ofType(type);
         if (all == null) {
@@ -97,7 +97,7 @@ public record Range(long min, long max) {
         return a.min >= 0 ? new Range(0, a.max) : all;
     }
 
-    /** Whether {@code a operator b} is true for all values. */
+    /// Whether `a operator b` is true for all values.
     static Truth compare(String operator, Range a, Range b) {
         return switch (operator) {
             case "<" -> decide(a.max < b.min, a.min >= b.max);
@@ -117,7 +117,7 @@ public record Range(long min, long max) {
         return isNever ? Truth.NO : Truth.UNKNOWN;
     }
 
-    /** What is left of these values if {@code this operator other} is true, or null if it cannot be. */
+    /// What is left of these values if `this operator other` is true, or null if it cannot be.
     @Nullable Range where(String operator, Range other) {
         return switch (operator) {
             case "<" -> other.max == Long.MIN_VALUE ? null : meet(new Range(Long.MIN_VALUE, other.max - 1));

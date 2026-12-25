@@ -18,36 +18,30 @@ import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Declarative JVM library and framework models loaded from built-in {@code models/*.toml} presets,
- * user-supplied model files, and inline model overrides.
- *
- * <p>Uses hybrid activation:
- * <ul>
- *   <li>Exact FQCN rules (annotations, supertypes, blocking calls, etc.) from every enabled preset
- *       are always active so fat-JARs, shaded starters, and custom BOMs continue to work.</li>
- *   <li>Unit-wide flags ({@code reflective_serializer}, {@code di_container}) activate only on
- *       units whose resolved dependency coordinates or classpath JARs match the pack's
- *       {@code [library]} matcher (or always when declared in an unscoped project-local model).</li>
- * </ul>
- */
+/// Declarative JVM library and framework models loaded from built-in `models/*.toml` presets,
+/// user-supplied model files, and inline model overrides.
+///
+/// Uses hybrid activation:
+/// - Exact FQCN rules (annotations, supertypes, blocking calls, etc.) from every enabled preset
+///   are always active so fat-JARs, shaded starters, and custom BOMs continue to work.
+/// - Unit-wide flags (`reflective_serializer`, `di_container`) activate only on
+///   units whose resolved dependency coordinates or classpath JARs match the pack's
+///   `[library]` matcher (or always when declared in an unscoped project-local model).
 @Getter
 @Accessors(fluent = true)
 @EqualsAndHashCode
 @ToString
 public final class LibraryModels {
 
-    /**
-     * Entry-point and framework root model rules.
-     *
-     * @param entryAnnotations annotations marking framework-invoked entry points
-     * @param instantiatedAnnotations annotations marking framework-instantiated components
-     * @param bindingAnnotations annotations marking framework-bound members
-     * @param entrySupertypes supertypes marking framework-invoked implementations
-     * @param memberRefAttributes annotation FQCN to attribute names holding member references
-     * @param exprRefAttributes annotation FQCN to attribute names holding expression references
-     * @param diContainerRules artifact rules activating naming-DI container awareness
-     */
+    /// Entry-point and framework root model rules.
+    ///
+    /// @param entryAnnotations annotations marking framework-invoked entry points
+    /// @param instantiatedAnnotations annotations marking framework-instantiated components
+    /// @param bindingAnnotations annotations marking framework-bound members
+    /// @param entrySupertypes supertypes marking framework-invoked implementations
+    /// @param memberRefAttributes annotation FQCN to attribute names holding member references
+    /// @param exprRefAttributes annotation FQCN to attribute names holding expression references
+    /// @param diContainerRules artifact rules activating naming-DI container awareness
     public record Roots(
             FqMatcher entryAnnotations,
             FqMatcher instantiatedAnnotations,
@@ -56,7 +50,7 @@ public final class LibraryModels {
             Map<String, Set<String>> memberRefAttributes,
             Map<String, Set<String>> exprRefAttributes,
             List<ArtifactRule> diContainerRules) {
-        /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
+        /// Canonical constructor normalizing collections to deterministic unmodifiable views.
         public Roots {
             memberRefAttributes = FrozenCollections.nestedSortedSetMap(memberRefAttributes);
             exprRefAttributes = FrozenCollections.nestedSortedSetMap(exprRefAttributes);
@@ -64,22 +58,20 @@ public final class LibraryModels {
         }
     }
 
-    /**
-     * Reflective serialization and proxy model rules.
-     *
-     * @param payloadParamAnnotations parameter annotations whose types are serialized reflectively
-     * @param instantiatedSupertypes supertypes instantiated reflectively by frameworks
-     * @param serializerTypeAnnotations type annotations triggering serialization/codec generation
-     * @param proxyTypeAnnotations annotations triggering runtime subclass/interface proxying
-     * @param reflectiveSerializerRules artifact rules activating reflective serializer awareness
-     */
+    /// Reflective serialization and proxy model rules.
+    ///
+    /// @param payloadParamAnnotations parameter annotations whose types are serialized reflectively
+    /// @param instantiatedSupertypes supertypes instantiated reflectively by frameworks
+    /// @param serializerTypeAnnotations type annotations triggering serialization/codec generation
+    /// @param proxyTypeAnnotations annotations triggering runtime subclass/interface proxying
+    /// @param reflectiveSerializerRules artifact rules activating reflective serializer awareness
     public record Reflection(
             Set<String> payloadParamAnnotations,
             Set<String> instantiatedSupertypes,
             FqMatcher serializerTypeAnnotations,
             FqMatcher proxyTypeAnnotations,
             List<ArtifactRule> reflectiveSerializerRules) {
-        /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
+        /// Canonical constructor normalizing collections to deterministic unmodifiable views.
         public Reflection {
             payloadParamAnnotations = FrozenCollections.sortedSet(payloadParamAnnotations);
             instantiatedSupertypes = FrozenCollections.sortedSet(instantiatedSupertypes);
@@ -88,20 +80,18 @@ public final class LibraryModels {
         }
     }
 
-    /**
-     * Configuration binding model rules.
-     *
-     * @param annotations type-level configuration annotations
-     * @param fieldAnnotations field-level configuration binding annotations
-     * @param namedComponentAnnotations annotations identifying named components
-     * @param propertyRefAnnotations annotations referencing configuration properties
-     */
+    /// Configuration binding model rules.
+    ///
+    /// @param annotations type-level configuration annotations
+    /// @param fieldAnnotations field-level configuration binding annotations
+    /// @param namedComponentAnnotations annotations identifying named components
+    /// @param propertyRefAnnotations annotations referencing configuration properties
     public record ConfigSection(
             Set<String> annotations,
             Set<String> fieldAnnotations,
             Set<String> namedComponentAnnotations,
             Set<String> propertyRefAnnotations) {
-        /** Canonical constructor normalizing sets to deterministic unmodifiable sorted sets. */
+        /// Canonical constructor normalizing sets to deterministic unmodifiable sorted sets.
         public ConfigSection {
             annotations = FrozenCollections.sortedSet(annotations);
             fieldAnnotations = FrozenCollections.sortedSet(fieldAnnotations);
@@ -110,20 +100,18 @@ public final class LibraryModels {
         }
     }
 
-    /**
-     * Entity, bean, field-DI, and stateful resource model rules.
-     *
-     * @param entityAnnotations persistence/table entity annotations
-     * @param beanAnnotations managed bean annotations
-     * @param fieldDiAnnotations field dependency-injection annotations
-     * @param resourceTypes stateful resource types (loggers, executors, locks, clients, etc.)
-     */
+    /// Entity, bean, field-DI, and stateful resource model rules.
+    ///
+    /// @param entityAnnotations persistence/table entity annotations
+    /// @param beanAnnotations managed bean annotations
+    /// @param fieldDiAnnotations field dependency-injection annotations
+    /// @param resourceTypes stateful resource types (loggers, executors, locks, clients, etc.)
     public record Boilerplate(
             Set<String> entityAnnotations,
             Set<String> beanAnnotations,
             Set<String> fieldDiAnnotations,
             FqMatcher resourceTypes) {
-        /** Canonical constructor normalizing collections to deterministic unmodifiable views. */
+        /// Canonical constructor normalizing collections to deterministic unmodifiable views.
         public Boilerplate {
             entityAnnotations = FrozenCollections.sortedSet(entityAnnotations);
             beanAnnotations = FrozenCollections.sortedSet(beanAnnotations);
@@ -131,25 +119,21 @@ public final class LibraryModels {
         }
     }
 
-    /**
-     * Test framework model rules.
-     *
-     * @param mockAnnotations test mocking annotations
-     */
+    /// Test framework model rules.
+    ///
+    /// @param mockAnnotations test mocking annotations
     public record TestSection(Set<String> mockAnnotations) {
-        /** Canonical constructor normalizing sets to deterministic unmodifiable sorted sets. */
+        /// Canonical constructor normalizing sets to deterministic unmodifiable sorted sets.
         public TestSection {
             mockAnnotations = FrozenCollections.sortedSet(mockAnnotations);
         }
     }
 
-    /**
-     * Declarative inert and lifecycle annotation classification rules.
-     *
-     * @param inertPackages package patterns whose annotations do not imply framework reachability
-     * @param inertAnnotations specific annotation FQCNs/patterns that are inert
-     * @param lifecycleAnnotations lifecycle callback/injection annotations (e.g. {@code @PostConstruct})
-     */
+    /// Declarative inert and lifecycle annotation classification rules.
+    ///
+    /// @param inertPackages package patterns whose annotations do not imply framework reachability
+    /// @param inertAnnotations specific annotation FQCNs/patterns that are inert
+    /// @param lifecycleAnnotations lifecycle callback/injection annotations (e.g. `@PostConstruct`)
     public record AnnotationsSection(
             FqMatcher inertPackages, FqMatcher inertAnnotations, FqMatcher lifecycleAnnotations) {}
 
@@ -184,49 +168,41 @@ public final class LibraryModels {
         this.activePackNames = FrozenCollections.sortedSet(activePackNames);
     }
 
-    /**
-     * Returns {@code true} if any active {@code reflective_serializer} rule matches the supplied
-     * external artifacts or classpath JAR filenames.
-     *
-     * @param externalArtifacts resolved dependency coordinates ({@code group:artifact[:version]})
-     * @param classpathJarNames classpath JAR filenames
-     * @return {@code true} when a reflective serializer is active for the unit
-     */
+    /// Returns `true` if any active `reflective_serializer` rule matches the supplied
+    /// external artifacts or classpath JAR filenames.
+    ///
+    /// @param externalArtifacts resolved dependency coordinates (`group:artifact[:version]`)
+    /// @param classpathJarNames classpath JAR filenames
+    /// @return `true` when a reflective serializer is active for the unit
     public boolean hasReflectiveSerializer(
             @Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         return matchesAny(reflection.reflectiveSerializerRules(), externalArtifacts, classpathJarNames);
     }
 
-    /**
-     * Returns {@code true} if any active {@code di_container} rule matches the supplied external
-     * artifacts or classpath JAR filenames.
-     *
-     * @param externalArtifacts resolved dependency coordinates ({@code group:artifact[:version]})
-     * @param classpathJarNames classpath JAR filenames
-     * @return {@code true} when a DI container rule is active for the unit
-     */
+    /// Returns `true` if any active `di_container` rule matches the supplied external
+    /// artifacts or classpath JAR filenames.
+    ///
+    /// @param externalArtifacts resolved dependency coordinates (`group:artifact[:version]`)
+    /// @param classpathJarNames classpath JAR filenames
+    /// @return `true` when a DI container rule is active for the unit
     public boolean hasDiContainer(
             @Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         return matchesAny(roots.diContainerRules(), externalArtifacts, classpathJarNames);
     }
 
-    /**
-     * Returns the sorted unmodifiable set of all built-in pack names bundled in this library.
-     *
-     * @return sorted set of built-in pack names
-     */
+    /// Returns the sorted unmodifiable set of all built-in pack names bundled in this library.
+    ///
+    /// @return sorted set of built-in pack names
     public static Set<String> builtinPackNames() {
         return Collections.unmodifiableSet(
                 new TreeSet<>(ModelPackLoader.loadBuiltinPacks().keySet()));
     }
 
-    /**
-     * Validates and normalizes a collection of pack names to disable.
-     *
-     * @param disableModels pack names requested to be disabled
-     * @param source source label for error messages
-     * @return sorted unmodifiable set of normalized disabled pack names
-     */
+    /// Validates and normalizes a collection of pack names to disable.
+    ///
+    /// @param disableModels pack names requested to be disabled
+    /// @param source source label for error messages
+    /// @return sorted unmodifiable set of normalized disabled pack names
     public static Set<String> resolveDisabledPacks(@Nullable Collection<String> disableModels, String source) {
         if (disableModels == null || disableModels.isEmpty()) {
             return Set.of();
@@ -244,19 +220,17 @@ public final class LibraryModels {
         return Collections.unmodifiableSet(disabled);
     }
 
-    /**
-     * Loads built-in presets (minus {@code disabledPacks}), merges any external {@code modelFiles}
-     * (supporting explicit paths and globs relative to {@code projectRoot}), and merges any inline
-     * list/boolean overrides.
-     *
-     * @param projectRoot project root used to resolve relative {@code modelFiles} (may be {@code null})
-     * @param disabledPacks built-in pack names to exclude (may be {@code null})
-     * @param modelFiles explicit paths or glob patterns of additional {@code .toml} model files (may be {@code null})
-     * @param inlineModels inline {@code section -> (key -> values)} overrides (may be {@code null})
-     * @param inlineModelFlags inline {@code section.key -> boolean} overrides (may be {@code null})
-     * @param mode meta-annotation expansion mode (defaults to {@link MetaAnnotationMode#ALL} when {@code null})
-     * @return immutable compiled {@link LibraryModels}
-     */
+    /// Loads built-in presets (minus `disabledPacks`), merges any external `modelFiles`
+    /// (supporting explicit paths and globs relative to `projectRoot`), and merges any inline
+    /// list/boolean overrides.
+    ///
+    /// @param projectRoot project root used to resolve relative `modelFiles` (may be `null`)
+    /// @param disabledPacks built-in pack names to exclude (may be `null`)
+    /// @param modelFiles explicit paths or glob patterns of additional `.toml` model files (may be `null`)
+    /// @param inlineModels inline `section -> (key -> values)` overrides (may be `null`)
+    /// @param inlineModelFlags inline `section.key -> boolean` overrides (may be `null`)
+    /// @param mode meta-annotation expansion mode (defaults to [MetaAnnotationMode#ALL] when `null`)
+    /// @return immutable compiled [LibraryModels]
     public static LibraryModels load(
             @Nullable Path projectRoot,
             @Nullable Set<String> disabledPacks,
@@ -299,34 +273,28 @@ public final class LibraryModels {
         return acc.build(resolvedMode, activePacks);
     }
 
-    /**
-     * Returns {@code true} if {@code section} is a recognized model section name.
-     *
-     * @param section TOML section name
-     * @return {@code true} if valid
-     */
+    /// Returns `true` if `section` is a recognized model section name.
+    ///
+    /// @param section TOML section name
+    /// @return `true` if valid
     public static boolean isKnownModelSection(@Nullable String section) {
         return ModelSchema.isKnownModelSection(section);
     }
 
-    /**
-     * Returns {@code true} if {@code key} is a recognized boolean flag in {@code section}.
-     *
-     * @param section TOML section name
-     * @param key TOML key name
-     * @return {@code true} if valid boolean key
-     */
+    /// Returns `true` if `key` is a recognized boolean flag in `section`.
+    ///
+    /// @param section TOML section name
+    /// @param key TOML key name
+    /// @return `true` if valid boolean key
     public static boolean isKnownBoolKey(@Nullable String section, @Nullable String key) {
         return ModelSchema.isKnownBoolKey(section, key);
     }
 
-    /**
-     * Returns {@code true} if {@code key} is a recognized string-list key in {@code section}.
-     *
-     * @param section TOML section name
-     * @param key TOML key name
-     * @return {@code true} if valid list key
-     */
+    /// Returns `true` if `key` is a recognized string-list key in `section`.
+    ///
+    /// @param section TOML section name
+    /// @param key TOML key name
+    /// @return `true` if valid list key
     public static boolean isKnownListKey(@Nullable String section, @Nullable String key) {
         return ModelSchema.isKnownListKey(section, key);
     }

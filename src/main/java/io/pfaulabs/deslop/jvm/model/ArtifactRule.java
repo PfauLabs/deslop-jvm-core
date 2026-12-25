@@ -7,30 +7,26 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Matches a compilation unit's resolved dependency coordinates ({@code group:artifact} or
- * {@code group:*}) or classpath JAR filenames to scope unit-wide flags such as
- * {@code reflective_serializer} and {@code di_container}.
- *
- * @param artifacts exact {@code group:artifact} coordinates or {@code group:*} wildcards
- * @param jarPrefixes lowercase JAR filename prefixes used as a classpath fallback
- * @param alwaysActive {@code true} when declared in an unscoped project-local model
- */
+/// Matches a compilation unit's resolved dependency coordinates (`group:artifact` or
+/// `group:*`) or classpath JAR filenames to scope unit-wide flags such as
+/// `reflective_serializer` and `di_container`.
+///
+/// @param artifacts exact `group:artifact` coordinates or `group:*` wildcards
+/// @param jarPrefixes lowercase JAR filename prefixes used as a classpath fallback
+/// @param alwaysActive `true` when declared in an unscoped project-local model
 public record ArtifactRule(Set<String> artifacts, Set<String> jarPrefixes, boolean alwaysActive) {
-    /** Canonical constructor normalizing sets to deterministic unmodifiable sorted sets. */
+    /// Canonical constructor normalizing sets to deterministic unmodifiable sorted sets.
     public ArtifactRule {
         artifacts = sortedUnmodifiable(artifacts, false);
         jarPrefixes = sortedUnmodifiable(jarPrefixes, true);
     }
 
-    /**
-     * Returns {@code true} if this rule is always active or matches any resolved artifact
-     * coordinate or classpath JAR filename.
-     *
-     * @param externalArtifacts resolved dependency coordinates ({@code group:artifact[:version]})
-     * @param classpathJarNames classpath JAR filenames (basename, case-insensitive)
-     * @return {@code true} when matched
-     */
+    /// Returns `true` if this rule is always active or matches any resolved artifact
+    /// coordinate or classpath JAR filename.
+    ///
+    /// @param externalArtifacts resolved dependency coordinates (`group:artifact[:version]`)
+    /// @param classpathJarNames classpath JAR filenames (basename, case-insensitive)
+    /// @return `true` when matched
     public boolean matches(
             @Nullable Collection<String> externalArtifacts, @Nullable Collection<String> classpathJarNames) {
         if (alwaysActive) {

@@ -9,20 +9,16 @@ import java.util.TreeSet;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Internal helpers for building deterministic, unmodifiable sorted collections in record compact
- * constructors across {@code deslop-jvm-core} packages.
- */
+/// Internal helpers for building deterministic, unmodifiable sorted collections in record compact
+/// constructors across `deslop-jvm-core` packages.
 @UtilityClass
 public final class FrozenCollections {
 
-    /**
-     * Returns an unmodifiable sorted {@link Set} containing all non-null elements of {@code in},
-     * or {@link Set#of()} when empty.
-     *
-     * @param in source collection (may be {@code null} or contain {@code null} elements)
-     * @return immutable deterministic sorted set
-     */
+    /// Returns an unmodifiable sorted [Set] containing all non-null elements of `in`,
+    /// or [Set#of()] when empty.
+    ///
+    /// @param in source collection (may be `null` or contain `null` elements)
+    /// @return immutable deterministic sorted set
     public static Set<String> sortedSet(@Nullable Collection<? extends @Nullable String> in) {
         if (in == null || in.isEmpty()) {
             return Set.of();
@@ -36,13 +32,11 @@ public final class FrozenCollections {
         return sorted.isEmpty() ? Set.of() : Collections.unmodifiableSet(sorted);
     }
 
-    /**
-     * Returns an unmodifiable sorted {@link Map} whose values are unmodifiable sorted sets,
-     * skipping {@code null} keys and {@code null} value elements.
-     *
-     * @param in source map (may be {@code null})
-     * @return immutable deterministic nested map
-     */
+    /// Returns an unmodifiable sorted [Map] whose values are unmodifiable sorted sets,
+    /// skipping `null` keys and `null` value elements.
+    ///
+    /// @param in source map (may be `null`)
+    /// @return immutable deterministic nested map
     public static Map<String, Set<String>> nestedSortedSetMap(@Nullable Map<String, Set<String>> in) {
         if (in == null || in.isEmpty()) {
             return Map.of();

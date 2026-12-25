@@ -5,10 +5,8 @@ import java.util.List;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Pure JVM internal-name and field/method descriptor parser producing canonical dotted type names
- * and parameter signatures.
- */
+/// Pure JVM internal-name and field/method descriptor parser producing canonical dotted type names
+/// and parameter signatures.
 @UtilityClass
 class JvmDescriptors {
     record MethodDescriptor(

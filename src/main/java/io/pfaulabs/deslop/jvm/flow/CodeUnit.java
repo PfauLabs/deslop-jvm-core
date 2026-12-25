@@ -10,7 +10,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
-/** What a front end writes for one part of the program, such as a module. */
+/// What a front end writes for one part of the program, such as a module.
 public record CodeUnit(
         List<Method> methods, List<TypeInfo> types, List<FieldInfo> fields, List<LibraryMethod> libraryMethods) {
     public static final CodeUnit EMPTY = new CodeUnit(List.of(), List.of(), List.of(), List.of());
@@ -25,7 +25,7 @@ public record CodeUnit(
         libraryMethods = List.copyOf(libraryMethods);
     }
 
-    /** A unit in a fixed order, with only the types and library methods that the methods use. */
+    /// A unit in a fixed order, with only the types and library methods that the methods use.
     public static CodeUnit of(
             Collection<Method> methods,
             Map<String, TypeInfo> types,
@@ -70,7 +70,7 @@ public record CodeUnit(
                 List.copyOf(usedMethods.values()));
     }
 
-    /** This unit without the code of {@code files}, and with what {@code replacement} has. */
+    /// This unit without the code of `files`, and with what `replacement` has.
     public CodeUnit replaceFiles(Set<String> files, CodeUnit replacement) {
         var kept = methods.stream().filter(m -> !files.contains(m.file()));
         var mergedTypes = new TreeMap<String, TypeInfo>();
