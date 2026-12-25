@@ -9,9 +9,9 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/** The values that the registers of a method may hold, on every way through it. */
+/// The values that the registers of a method may hold, on every way through it.
 public final class Values {
-    /** Is told about each instruction that can run, with what is known right before it. */
+    /// Is told about each instruction that can run, with what is known right before it.
     @FunctionalInterface
     public interface Visitor {
         void visit(int index, Instruction instruction, Registers before);
@@ -27,9 +27,9 @@ public final class Values {
     private final Method method;
     private final Blocks blocks;
     private final @Nullable Registers[] entries;
-    /** The only instruction that writes a register, or {@link Instruction#NONE} if there are several. */
+    /// The only instruction that writes a register, or [Instruction#NONE] if there are several.
     private final int[] writers;
-    /** The registers that hold something in more than one block. */
+    /// The registers that hold something in more than one block.
     private final boolean[] isShared;
 
     private final boolean isTooLarge;
@@ -70,12 +70,12 @@ public final class Values {
         }
     }
 
-    /** Whether the method is so long that nothing is known about it. */
+    /// Whether the method is so long that nothing is known about it.
     boolean isUnknown() {
         return isTooLarge;
     }
 
-    /** Goes through the instructions that can run, block by block. */
+    /// Goes through the instructions that can run, block by block.
     public void forEach(Visitor visitor) {
         for (var number = 0; number < blocks.size(); number++) {
             var entry = entries[number];
@@ -185,7 +185,7 @@ public final class Values {
 
     // --- what a condition says
 
-    /** Adds what follows from a boolean register being true or false, and says whether that is possible at all. */
+    /// Adds what follows from a boolean register being true or false, and says whether that is possible at all.
     private boolean assume(int register, boolean isTrue, Registers state, int depth) {
         state.set(register, Value.of(isTrue));
         var writer = writers[register];
@@ -289,7 +289,7 @@ public final class Values {
         return true;
     }
 
-    /** {@code equals} of strings and enums, which says as much as {@code ==} does. */
+    /// `equals` of strings and enums, which says as much as `==` does.
     private static boolean isEquality(Instruction call) {
         return switch (call.symbol()) {
             case "java.lang.String#equals(java.lang.Object)",
@@ -299,7 +299,7 @@ public final class Values {
         };
     }
 
-    /** Notes a new fact about a register, and about the variable or field that it is a copy of. */
+    /// Notes a new fact about a register, and about the variable or field that it is a copy of.
     private void learn(int register, Value value, Registers state) {
         state.set(register, value);
         var writer = writers[register];
@@ -344,7 +344,7 @@ public final class Values {
 
     // --- what an instruction does
 
-    /** Changes the state as the instruction does, and says whether the next one runs. */
+    /// Changes the state as the instruction does, and says whether the next one runs.
     private boolean step(int index, Registers state) {
         var i = method.code().get(index);
         switch (i.op()) {
@@ -403,7 +403,7 @@ public final class Values {
         };
     }
 
-    /** Names the field of the object in a register, or null if it can change without the code here knowing. */
+    /// Names the field of the object in a register, or null if it can change without the code here knowing.
     private @Nullable String placeOf(Instruction i) {
         var field = program.field(i.symbol());
         if (field == null || field.isVolatile()) {
@@ -412,7 +412,7 @@ public final class Values {
         return field.isStatic() ? "static." + i.symbol() : objectOf(i.arg(0)) + "." + i.symbol();
     }
 
-    /** The variable that a register is a copy of, so that {@code a.x} is the same place each time it is read. */
+    /// The variable that a register is a copy of, so that `a.x` is the same place each time it is read.
     private int objectOf(int register) {
         var writer = writers[register];
         return writer != Instruction.NONE && method.code().get(writer).op() == Op.MOVE
@@ -492,7 +492,7 @@ public final class Values {
         return Value.of(result);
     }
 
-    /** Whether two references are the same. */
+    /// Whether two references are the same.
     private static Truth same(Value a, Value b) {
         var isNullA = a.nullness() == Nullness.NULL;
         var isNullB = b.nullness() == Nullness.NULL;
@@ -530,7 +530,7 @@ public final class Values {
         return a.nullness() == Nullness.NOT_NULL || b.nullness() == Nullness.NOT_NULL;
     }
 
-    /** What a call returns, or null if it never does. */
+    /// What a call returns, or null if it never does.
     private @Nullable Value call(Instruction i, int index, Registers state) {
         if (isEquality(i)) {
             return Value.of(same(state.get(i.arg(0)), state.get(i.arg(1))));
@@ -588,7 +588,7 @@ public final class Values {
                 .withOrigins(Set.of(new Origin(Origin.Kind.CALL, i.symbol(), method.key(), index)));
     }
 
-    /** What a method returns in terms of the arguments that it is given here. */
+    /// What a method returns in terms of the arguments that it is given here.
     private static Value atCall(Value returned, Instruction i, Registers state) {
         var origins = new TreeSet<Origin>();
         Value given = null;
@@ -614,7 +614,7 @@ public final class Values {
                 : returned.withOrigins(origins);
     }
 
-    /** The returned value, or null if the method never returns. Values of its own registers mean nothing outside. */
+    /// The returned value, or null if the method never returns. Values of its own registers mean nothing outside.
     @Nullable Value returned() {
         var results = new ArrayList<Value>();
         forEach((index, instruction, state) -> {

@@ -6,9 +6,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Which methods do nothing but compute their result, and which collections in fields each method changes. */
+/// Which methods do nothing but compute their result, and which collections in fields each method changes.
 public final class Effects {
-    /** Everything in these packages and classes only computes. */
+    /// Everything in these packages and classes only computes.
     private static final List<String> PURE_LIBRARY = List.of(
             "java.lang.String#",
             "java.lang.Math#",
@@ -102,19 +102,19 @@ public final class Effects {
         findChanges();
     }
 
-    /** Whether a call of the method is worth nothing if its result is not used. */
+    /// Whether a call of the method is worth nothing if its result is not used.
     public boolean isPure(Method method) {
         return isPure.getOrDefault(method.key(), false);
     }
 
-    /** The fields of {@code this} with collections that the method adds to or removes from, itself or through others. */
+    /// The fields of `this` with collections that the method adds to or removes from, itself or through others.
     public Set<String> changedFields(Method method) {
         return changedFields.getOrDefault(method.key(), Set.of());
     }
 
     // --- methods that only compute
 
-    /** Starts from the belief that every method is pure and gives it up until nothing speaks against the rest. */
+    /// Starts from the belief that every method is pure and gives it up until nothing speaks against the rest.
     private void findPure() {
         program.methods().forEach(m -> isPure.put(m.key(), !m.code().isEmpty()));
         for (var isChanged = true; isChanged; ) {
@@ -213,7 +213,7 @@ public final class Effects {
         return found;
     }
 
-    /** Whether a call adds to or removes from the collection that it is made on. */
+    /// Whether a call adds to or removes from the collection that it is made on.
     public static boolean isCollectionChange(Instruction call) {
         return call.op() == Op.CALL
                 && call.symbol().startsWith("java.util.")
@@ -223,7 +223,7 @@ public final class Effects {
                 && COLLECTION_CHANGES.contains(call.name());
     }
 
-    /** Whether the instruction reads or writes a field of the method's own object. */
+    /// Whether the instruction reads or writes a field of the method's own object.
     private static boolean isOnThis(Method method, Instruction i, int args) {
         return i.args().size() == args && i.arg(0) == method.parameters().get(0);
     }

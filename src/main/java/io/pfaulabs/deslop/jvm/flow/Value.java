@@ -5,16 +5,14 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
-/**
- * What is known about a value at some point of a method.
- *
- * @param range the integers it may be, or null if it is something else
- * @param constants the literals and enum constants it may be, or null if it may be another one
- * @param not the literals and enum constants that it is not
- * @param types the types that it is known to have
- * @param notTypes the types that it is known not to have
- * @param origins where the object may come from, or an empty set if nothing is known
- */
+/// What is known about a value at some point of a method.
+///
+/// @param range the integers it may be, or null if it is something else
+/// @param constants the literals and enum constants it may be, or null if it may be another one
+/// @param not the literals and enum constants that it is not
+/// @param types the types that it is known to have
+/// @param notTypes the types that it is known not to have
+/// @param origins where the object may come from, or an empty set if nothing is known
 public record Value(
         Nullness nullness,
         @Nullable Range range,
@@ -23,11 +21,11 @@ public record Value(
         Set<String> types,
         Set<String> notTypes,
         Set<Origin> origins) {
-    /** Whether a reference is null. */
+    /// Whether a reference is null.
     public enum Nullness {
         NULL,
         NOT_NULL,
-        /** Null on some ways to this point. */
+        /// Null on some ways to this point.
         MAYBE_NULL,
         UNKNOWN
     }
@@ -89,12 +87,12 @@ public record Value(
         return new Value(nullness, range, constants, not, types, notTypes, changed);
     }
 
-    /** Whether a boolean is true. */
+    /// Whether a boolean is true.
     public Truth truth() {
         return range == null || !range.isSingle() ? Truth.UNKNOWN : Truth.of(range.min() != 0);
     }
 
-    /** What is true whichever of the two values it is. */
+    /// What is true whichever of the two values it is.
     Value join(Value other) {
         if (equals(other)) {
             return this;

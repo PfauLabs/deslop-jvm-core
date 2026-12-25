@@ -9,27 +9,25 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
-/** The exceptions that leave each method, through the calls and the handlers of the whole program. */
+/// The exceptions that leave each method, through the calls and the handlers of the whole program.
 public final class Exceptions {
-    /** Why an exception leaves a method. */
+    /// Why an exception leaves a method.
     public enum Reason {
-        /** The code throws it. */
+        /// The code throws it.
         THROWN,
-        /** The code throws it in place of one that it caught. */
+        /// The code throws it in place of one that it caught.
         TRANSLATED,
-        /** A method of a library says that it throws it. */
+        /// A method of a library says that it throws it.
         LIBRARY,
-        /** A method of the program throws it. */
+        /// A method of the program throws it.
         CALLED
     }
 
-    /**
-     * How an exception leaves a method.
-     *
-     * @param causes the exceptions that it takes the place of
-     * @param at the instruction that throws it
-     * @param from the method that it comes from if the instruction calls one
-     */
+    /// How an exception leaves a method.
+    ///
+    /// @param causes the exceptions that it takes the place of
+    /// @param at the instruction that throws it
+    /// @param from the method that it comes from if the instruction calls one
     public record Escape(
             String type,
             Reason reason,
@@ -45,14 +43,14 @@ public final class Exceptions {
         }
     }
 
-    /** One step on the way of an exception, from the method asked about down to the origin. */
+    /// One step on the way of an exception, from the method asked about down to the origin.
     public record Step(Method method, Escape escape) {}
 
-    /** Stands for whatever the function in a parameter throws. */
+    /// Stands for whatever the function in a parameter throws.
     private static final String PARAMETER = "parameter#";
 
     private static final String RETHROW = "rethrow";
-    /** Exceptions of these packages mostly tell of mistakes in the code. */
+    /// Exceptions of these packages mostly tell of mistakes in the code.
     private static final List<String> INSIDE_PACKAGES =
             List.of("java.lang.", "java.util.", "java.security.", "org.springframework.beans.");
 
@@ -61,16 +59,14 @@ public final class Exceptions {
 
     private static final int MAX_ROUNDS = 40;
 
-    /** What an argument of a call is if it is a function: its code, or a parameter that holds it. */
+    /// What an argument of a call is if it is a function: its code, or a parameter that holds it.
     private record Argument(List<Method> functions, List<String> libraryThrows, int parameter) {}
 
-    /**
-     * What does not change about an instruction that exceptions can come from.
-     *
-     * @param runs the numbers of the arguments that the call runs before it returns
-     * @param rethrows the handler whose exception is thrown again, or {@link Instruction#NONE}
-     * @param translates the handlers whose exceptions a new one takes the place of
-     */
+    /// What does not change about an instruction that exceptions can come from.
+    ///
+    /// @param runs the numbers of the arguments that the call runs before it returns
+    /// @param rethrows the handler whose exception is thrown again, or [Instruction#NONE]
+    /// @param translates the handlers whose exceptions a new one takes the place of
     private record Source(
             Instruction instruction,
             List<Region> handlers,
@@ -84,7 +80,7 @@ public final class Exceptions {
     private final FlowProgram program;
     private final Functions functions;
     private final Map<String, List<Source>> sources = new HashMap<>();
-    /** The escapes of each method by the type of the exception. */
+    /// The escapes of each method by the type of the exception.
     private final Map<String, Map<String, Escape>> byMethod = new HashMap<>();
 
     public Exceptions(FlowProgram program, Functions functions) {
@@ -111,10 +107,8 @@ public final class Exceptions {
         }
     }
 
-    /**
-     * A method that lets every exception of a call through has to declare it, or the compiler rejects it. If it does not, a
-     * handler catches more than the types tell.
-     */
+    /// A method that lets every exception of a call through has to declare it, or the compiler rejects it. If it
+    /// does not, a handler catches more than the types tell.
     private void removeUndeclared(@Nullable Method method, Map<String, Escape> escapes) {
         if (method != null && !method.isFunction()) {
             for (var broad : List.of(THROWABLE, EXCEPTION)) {
@@ -125,7 +119,7 @@ public final class Exceptions {
         }
     }
 
-    /** Which methods have to be looked at again when what a method throws changes. */
+    /// Which methods have to be looked at again when what a method throws changes.
     private Map<String, List<String>> callers() {
         var callers = new HashMap<String, List<String>>();
         for (var method : program.methods()) {
@@ -160,7 +154,7 @@ public final class Exceptions {
         return result;
     }
 
-    /** The handlers around an instruction. After a {@code finally} an exception goes on to the regions around it. */
+    /// The handlers around an instruction. After a `finally` an exception goes on to the regions around it.
     private static List<Region> handlersAround(Method method, int index) {
         return method.regions().stream()
                 .filter(r -> r.covers(index) && !r.types().isEmpty())
@@ -226,19 +220,19 @@ public final class Exceptions {
         return new Argument(code, List.copyOf(libraryThrows), Instruction.NONE);
     }
 
-    /** Whether the world outside of the program causes the exception, rather than a mistake in the code. */
+    /// Whether the world outside of the program causes the exception, rather than a mistake in the code.
     public static boolean isFromOutside(String exception) {
         return INSIDE_PACKAGES.stream().noneMatch(exception::startsWith) || exception.endsWith(".TimeoutException");
     }
 
-    /** What leaves the method, sorted by the type of the exception. */
+    /// What leaves the method, sorted by the type of the exception.
     public List<Escape> of(Method method) {
         return byMethod.getOrDefault(method.key(), Map.of()).values().stream()
                 .filter(e -> !e.type().startsWith(PARAMETER))
                 .toList();
     }
 
-    /** The way of an exception from {@code method} down to the code that throws it. */
+    /// The way of an exception from `method` down to the code that throws it.
     public List<Step> path(Method method, Escape escape) {
         var steps = new ArrayList<Step>();
         var current = method;
@@ -275,7 +269,7 @@ public final class Exceptions {
         return caught.values().stream().mapToInt(Set::size).sum();
     }
 
-    /** Sends an exception to the handlers around the instruction, and says whether it gets past them. */
+    /// Sends an exception to the handlers around the instruction, and says whether it gets past them.
     private boolean pass(Source source, Escape thrown, Map<Integer, Set<String>> caught) {
         for (var region : source.handlers()) {
             for (var type : region.types()) {
@@ -328,7 +322,7 @@ public final class Exceptions {
         return List.copyOf(result);
     }
 
-    /** Adds what a function throws that the instruction runs. */
+    /// Adds what a function throws that the instruction runs.
     private void run(Argument function, Instruction at, List<Escape> result) {
         if (function.parameter() != Instruction.NONE) {
             result.add(Escape.called(PARAMETER + function.parameter(), at, null));
@@ -343,7 +337,7 @@ public final class Exceptions {
         }
     }
 
-    /** Whether the instruction uses what the handler caught, such as the cause of a new exception. */
+    /// Whether the instruction uses what the handler caught, such as the cause of a new exception.
     private static boolean isInHandler(Method method, int handler, int thrown) {
         var catches = method.code().get(handler);
         var tainted = new TreeSet<Integer>();
@@ -363,7 +357,7 @@ public final class Exceptions {
         return false;
     }
 
-    /** The handler whose exception is in the register, or {@link Instruction#NONE}. */
+    /// The handler whose exception is in the register, or [Instruction#NONE].
     private static int handlerOf(Method method, int register) {
         var code = method.code();
         var current = register;

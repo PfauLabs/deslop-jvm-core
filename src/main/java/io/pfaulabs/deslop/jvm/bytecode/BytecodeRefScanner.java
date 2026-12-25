@@ -16,26 +16,22 @@ import java.util.stream.Stream;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Zero-dependency scanner for compiled sibling JVM bytecode directories (Kotlin, Java, Groovy,
- * Scala). Streams each {@code .class} file to extract referenced types, cross-package types,
- * methods, fields, and supertypes/SAM-lambda implementors deterministically.
- */
+/// Zero-dependency scanner for compiled sibling JVM bytecode directories (Kotlin, Java, Groovy,
+/// Scala). Streams each `.class` file to extract referenced types, cross-package types,
+/// methods, fields, and supertypes/SAM-lambda implementors deterministically.
 @UtilityClass
 public final class BytecodeRefScanner {
     private static final Set<String> IGNORED_SUPER_INTERNALS =
             Set.of("java/lang/Object", "java/lang/Enum", "java/lang/Record");
 
-    /**
-     * Aggregated bytecode reference scan output with deterministic sorted collections.
-     *
-     * @param types all referenced FQCNs
-     * @param crossPackageTypes FQCNs referenced from a different package
-     * @param methods referenced methods in {@code Owner#name(param1,param2)} format
-     * @param fields referenced fields in {@code Owner#fieldName} format
-     * @param implementorsBySuperFq map from supertype FQCN to implementing class or lambda markers
-     * @param scannedOtherBytecode {@code true} if at least one valid {@code .class} file was parsed
-     */
+    /// Aggregated bytecode reference scan output with deterministic sorted collections.
+    ///
+    /// @param types all referenced FQCNs
+    /// @param crossPackageTypes FQCNs referenced from a different package
+    /// @param methods referenced methods in `Owner#name(param1,param2)` format
+    /// @param fields referenced fields in `Owner#fieldName` format
+    /// @param implementorsBySuperFq map from supertype FQCN to implementing class or lambda markers
+    /// @param scannedOtherBytecode `true` if at least one valid `.class` file was parsed
     public record ScanResult(
             Set<String> types,
             Set<String> crossPackageTypes,
@@ -43,7 +39,7 @@ public final class BytecodeRefScanner {
             Set<String> fields,
             Map<String, Set<String>> implementorsBySuperFq,
             boolean scannedOtherBytecode) {
-        /** Canonical constructor normalizing collections to deterministic unmodifiable sorted views. */
+        /// Canonical constructor normalizing collections to deterministic unmodifiable sorted views.
         public ScanResult {
             types = FrozenCollections.sortedSet(types);
             crossPackageTypes = FrozenCollections.sortedSet(crossPackageTypes);
@@ -53,13 +49,11 @@ public final class BytecodeRefScanner {
         }
     }
 
-    /**
-     * Scans all {@code .class} files recursively under {@code classDirs}. Non-existent directories
-     * and malformed {@code .class} files are skipped safely.
-     *
-     * @param classDirs directories containing compiled {@code .class} files (may be {@code null} or empty)
-     * @return immutable deterministic {@link ScanResult}
-     */
+    /// Scans all `.class` files recursively under `classDirs`. Non-existent directories
+    /// and malformed `.class` files are skipped safely.
+    ///
+    /// @param classDirs directories containing compiled `.class` files (may be `null` or empty)
+    /// @return immutable deterministic [ScanResult]
     public static ScanResult scanDirs(@Nullable Collection<Path> classDirs) {
         var acc = new Accumulator();
         if (classDirs == null || classDirs.isEmpty()) {

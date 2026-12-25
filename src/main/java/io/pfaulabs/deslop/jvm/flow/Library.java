@@ -5,7 +5,7 @@ import java.util.Set;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/** What methods of the JDK return and do. */
+/// What methods of the JDK return and do.
 @UtilityClass
 final class Library {
     private static final Range SIZE = new Range(0, Integer.MAX_VALUE);
@@ -24,7 +24,7 @@ final class Library {
     private static final Set<String> COLLECTIONS =
             Set.of("java.util.List", "java.util.Set", "java.util.Map", "java.util.Collections");
 
-    /** What a call returns, or null if nothing special is known about the method. */
+    /// What a call returns, or null if nothing special is known about the method.
     static @Nullable Value result(Instruction call, Method method, int index) {
         if (!call.symbol().startsWith("java.")) {
             return null;
@@ -62,7 +62,7 @@ final class Library {
                 : null;
     }
 
-    /** Whether another thread may change fields while the instruction runs, since it waits for a lock or a result. */
+    /// Whether another thread may change fields while the instruction runs, since it waits for a lock or a result.
     static boolean waitsForOthers(Instruction i) {
         if (i.op() == Op.LOCK) {
             return true;

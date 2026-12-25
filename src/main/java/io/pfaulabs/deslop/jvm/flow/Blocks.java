@@ -4,13 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 
-/** The instructions of a method cut into blocks that run from the first instruction to the last. */
+/// The instructions of a method cut into blocks that run from the first instruction to the last.
 final class Blocks {
-    /**
-     * Instructions that always run one after the other.
-     *
-     * @param handlers the blocks that an exception inside of this one may go to
-     */
+    /// Instructions that always run one after the other.
+    ///
+    /// @param handlers the blocks that an exception inside of this one may go to
     record Block(int from, int to, List<Integer> next, List<Integer> handlers) {}
 
     private final List<Block> all = new ArrayList<>();
@@ -42,7 +40,7 @@ final class Blocks {
         }
     }
 
-    /** Where the blocks start, and the end of the code. */
+    /// Where the blocks start, and the end of the code.
     private static List<Integer> bounds(Method method) {
         var code = method.code();
         var starts = new TreeSet<Integer>();
@@ -73,7 +71,7 @@ final class Blocks {
         return all.get(index);
     }
 
-    /** The block that starts at an instruction. */
+    /// The block that starts at an instruction.
     int startingAt(int instruction) {
         return blockAt[instruction];
     }

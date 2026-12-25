@@ -3,7 +3,7 @@ package io.pfaulabs.deslop.jvm.flow;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Writes the methods that a front end would make of a source file. */
+/// Writes the methods that a front end would make of a source file.
 final class Code {
     static final String NOTHING = "";
 
@@ -14,7 +14,7 @@ final class Code {
     private final Method.MethodBuilder builder;
     private int registers;
 
-    /** An instance method, whose object is in register 0. */
+    /// An instance method, whose object is in register 0.
     Code(String key) {
         this(key, false);
     }
@@ -50,7 +50,7 @@ final class Code {
         return this;
     }
 
-    /** The index of the next instruction. */
+    /// The index of the next instruction.
     int here() {
         return code.size();
     }

@@ -15,14 +15,14 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-/** All the units together: which methods there are, and which of them a call may run. */
+/// All the units together: which methods there are, and which of them a call may run.
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FlowProgram {
     private static final String OBJECT = "java.lang.Object";
-    /** With more implementations than this there is no telling which one a call runs. */
+    /// With more implementations than this there is no telling which one a call runs.
     static final int MAX_TARGETS = 4;
 
-    /** Sorted by key. */
+    /// Sorted by key.
     private final Map<String, Method> methods = new TreeMap<>();
 
     private final Map<String, TypeInfo> types = new TreeMap<>();
@@ -30,13 +30,13 @@ public final class FlowProgram {
     private final Map<String, LibraryMethod> libraryMethods = new TreeMap<>();
     private final Map<String, List<Method>> overriders = new TreeMap<>();
     private final Map<String, Set<String>> supertypes = new HashMap<>();
-    /** Filled when something first asks for it. */
+    /// Filled when something first asks for it.
     private final Map<String, List<Caller>> callers = new TreeMap<>();
 
-    /** Whether code outside of the program may override a method, given by its key. */
+    /// Whether code outside of the program may override a method, given by its key.
     private final Predicate<String> isOpen;
 
-    /** Joins units. Code that is not among them may override the methods for which {@code isOpen} says so. */
+    /// Joins units. Code that is not among them may override the methods for which `isOpen` says so.
     public static FlowProgram of(Collection<CodeUnit> units, Predicate<String> isOpen) {
         var program = new FlowProgram(isOpen);
         for (var unit : units) {
@@ -70,7 +70,7 @@ public final class FlowProgram {
         return methods.get(key);
     }
 
-    /** What is known about a library method, or null for a method of the program or one that nothing calls. */
+    /// What is known about a library method, or null for a method of the program or one that nothing calls.
     public @Nullable LibraryMethod libraryMethod(String key) {
         return methods.containsKey(key) ? null : libraryMethods.get(key);
     }
@@ -87,10 +87,10 @@ public final class FlowProgram {
         return types.get(name);
     }
 
-    /** A call and the method that it is in. */
+    /// A call and the method that it is in.
     public record Caller(Method method, Instruction call) {}
 
-    /** The calls that may run the method, in the order of the methods that they are in. */
+    /// The calls that may run the method, in the order of the methods that they are in.
     public List<Caller> callers(Method method) {
         if (callers.isEmpty()) {
             for (var from : methods.values()) {
@@ -112,12 +112,12 @@ public final class FlowProgram {
         return info != null && info.isInProgram();
     }
 
-    /** The methods that override {@code key}, directly or not. */
+    /// The methods that override `key`, directly or not.
     List<Method> overriders(String key) {
         return Collections.unmodifiableList(overriders.getOrDefault(key, List.of()));
     }
 
-    /** The type itself and all its supertypes that are known. */
+    /// The type itself and all its supertypes that are known.
     public Set<String> supertypes(String name) {
         var known = supertypes.get(name);
         if (known != null) {
@@ -144,23 +144,21 @@ public final class FlowProgram {
         return supertype.equals(OBJECT) || supertypes(name).contains(supertype);
     }
 
-    /** The {@link #targets} of a call if these are all the methods that it may run, and none otherwise. */
+    /// The [#targets] of a call if these are all the methods that it may run, and none otherwise.
     public List<Method> allTargets(Instruction call) {
         var few = fewTargets(call);
         var isClosed = call.op() != Op.CALL || (!isOpen.test(call.symbol()) && methods.containsKey(call.symbol()));
         return isClosed ? few : List.of();
     }
 
-    /** The {@link #targets} of a call, or none if there are too many for them to say something about this call. */
+    /// The [#targets] of a call, or none if there are too many for them to say something about this call.
     List<Method> fewTargets(Instruction call) {
         var all = targets(call);
         return all.size() > MAX_TARGETS ? List.of() : all;
     }
 
-    /**
-     * The methods of the program that a call may run. An empty list means that the call leaves the program, or that nothing
-     * is known about it.
-     */
+    /// The methods of the program that a call may run. An empty list means that the call leaves the program, or
+    /// that nothing is known about it.
     public List<Method> targets(Instruction call) {
         var declared = methods.get(call.symbol());
         if (call.op() != Op.CALL) {

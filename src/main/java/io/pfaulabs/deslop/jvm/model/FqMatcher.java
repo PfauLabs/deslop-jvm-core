@@ -13,28 +13,24 @@ import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Immutable, deterministic matcher for exact fully-qualified names and trailing {@code *} wildcard
- * prefixes (for example {@code org.springframework.boot.autoconfigure.condition.*}).
- */
+/// Immutable, deterministic matcher for exact fully-qualified names and trailing `*` wildcard
+/// prefixes (for example `org.springframework.boot.autoconfigure.condition.*`).
 @Getter
 @Accessors(fluent = true)
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode
 @ToString
 public final class FqMatcher {
-    /** Empty matcher that matches nothing. */
+    /// Empty matcher that matches nothing.
     public static final FqMatcher EMPTY = new FqMatcher(Set.of(), List.of());
 
     private final Set<String> exact;
     private final List<String> prefixes;
 
-    /**
-     * Compiles a collection of exact FQCNs and trailing-{@code *} wildcard specifications.
-     *
-     * @param specs specification strings
-     * @return immutable compiled matcher
-     */
+    /// Compiles a collection of exact FQCNs and trailing-`*` wildcard specifications.
+    ///
+    /// @param specs specification strings
+    /// @return immutable compiled matcher
     public static FqMatcher compile(@Nullable Collection<String> specs) {
         if (specs == null || specs.isEmpty()) {
             return EMPTY;
@@ -57,21 +53,17 @@ public final class FqMatcher {
         return new FqMatcher(Collections.unmodifiableSet(exact), List.copyOf(prefixes));
     }
 
-    /**
-     * Returns {@code true} when this matcher has no exact names or wildcard prefixes.
-     *
-     * @return {@code true} if empty
-     */
+    /// Returns `true` when this matcher has no exact names or wildcard prefixes.
+    ///
+    /// @return `true` if empty
     public boolean isEmpty() {
         return exact.isEmpty() && prefixes.isEmpty();
     }
 
-    /**
-     * Returns {@code true} if {@code fq} matches an exact entry or starts with a compiled prefix.
-     *
-     * @param fq fully-qualified name to test
-     * @return {@code true} when matched
-     */
+    /// Returns `true` if `fq` matches an exact entry or starts with a compiled prefix.
+    ///
+    /// @param fq fully-qualified name to test
+    /// @return `true` when matched
     public boolean matches(@Nullable String fq) {
         if (fq == null || fq.isEmpty()) {
             return false;

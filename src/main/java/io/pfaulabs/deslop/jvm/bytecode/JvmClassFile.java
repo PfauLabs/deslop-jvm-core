@@ -14,11 +14,9 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Streaming, zero-dependency JVM {@code .class} file parser and immutable class metadata model.
- * Reads directly from a buffered stream without loading entire classfiles (including {@code Code}
- * attributes) into heap arrays, and encapsulates the Constant Pool behind typed accessors.
- */
+/// Streaming, zero-dependency JVM `.class` file parser and immutable class metadata model.
+/// Reads directly from a buffered stream without loading entire classfiles (including `Code`
+/// attributes) into heap arrays, and encapsulates the Constant Pool behind typed accessors.
 record JvmClassFile(
         String thisInternal,
         @Nullable String superInternal,
@@ -32,11 +30,9 @@ record JvmClassFile(
 
     record MemberRef(String ownerInternal, String name, String descriptor) {}
 
-    /**
-     * Streams and parses {@code classFile}. Returns {@link Optional#empty()} if the file is not a
-     * valid/supported JVM classfile (bad magic, truncated stream, or unknown CP tag), while
-     * propagating real filesystem {@link IOException}s so read errors are never silently dropped.
-     */
+    /// Streams and parses `classFile`. Returns [Optional#empty()] if the file is not a
+    /// valid/supported JVM classfile (bad magic, truncated stream, or unknown CP tag), while
+    /// propagating real filesystem [IOException]s so read errors are never silently dropped.
     static Optional<JvmClassFile> parse(Path classFile) throws IOException {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(classFile)))) {
             if (in.readInt() != CLASS_MAGIC) {

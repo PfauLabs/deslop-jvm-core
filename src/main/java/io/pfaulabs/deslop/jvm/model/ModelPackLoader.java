@@ -23,10 +23,8 @@ import java.util.regex.PatternSyntaxException;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Loads built-in {@code models/*.toml} packs, resolves user-supplied model file specs/globs, and
- * parses TOML model files into {@link ParsedPack} instances.
- */
+/// Loads built-in `models/*.toml` packs, resolves user-supplied model file specs/globs, and
+/// parses TOML model files into [ParsedPack] instances.
 @UtilityClass
 final class ModelPackLoader {
     private static final String MODELS_RESOURCE_PREFIX = "/io/pfaulabs/deslop/jvm/models/";

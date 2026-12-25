@@ -11,21 +11,19 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-/** Objects that somebody has to close, and what the program does with them. */
+/// Objects that somebody has to close, and what the program does with them.
 @RequiredArgsConstructor
 public final class Resources {
-    /**
-     * A resource that a method opens and then loses.
-     *
-     * @param opened the call that opens it, in this method
-     * @param type what it is
-     * @param failure the call whose exception skips the {@code close()}, or null if there is no {@code close()}
-     * @param through the methods of the program that hand it on, from the one called to the one that opens it
-     */
+    /// A resource that a method opens and then loses.
+    ///
+    /// @param opened the call that opens it, in this method
+    /// @param type what it is
+    /// @param failure the call whose exception skips the `close()`, or null if there is no `close()`
+    /// @param through the methods of the program that hand it on, from the one called to the one that opens it
     public record Leak(
             Instruction opened, String type, @Nullable Instruction failure, List<Method> through) {}
 
-    /** Types whose objects hold a file, a connection or a thread. */
+    /// Types whose objects hold a file, a connection or a thread.
     private static final Set<String> TYPES = Set.of(
             "java.io.FileInputStream",
             "java.io.FileOutputStream",
@@ -44,7 +42,7 @@ public final class Resources {
 
     private static final String CONNECTION = "java.sql.Connection#";
 
-    /** Methods of libraries that open something, by the start of their keys. */
+    /// Methods of libraries that open something, by the start of their keys.
     private static final List<String> OPENERS = List.of(
             "java.nio.file.Files#newInputStream(",
             "java.nio.file.Files#newOutputStream(",
@@ -68,11 +66,11 @@ public final class Resources {
             "java.sql.Connection#prepareCall(",
             "java.util.concurrent.Executors#new");
 
-    /** Classes that take a resource over and close it with themselves. */
+    /// Classes that take a resource over and close it with themselves.
     private static final List<String> WRAPPERS =
             List.of("java.io.", "java.util.zip.", "java.util.jar.", "java.util.Scanner", "java.nio.channels.Channels");
 
-    /** What these return closes the object that they were called on. */
+    /// What these return closes the object that they were called on.
     private static final Set<String> VIEWS = Set.of(
             "java.io.FileInputStream#getChannel()",
             "java.io.FileOutputStream#getChannel()",
@@ -80,11 +78,11 @@ public final class Resources {
             "java.net.Socket#getInputStream()",
             "java.net.Socket#getOutputStream()");
 
-    /** Methods of these packages read or write what they are given and leave it open. */
+    /// Methods of these packages read or write what they are given and leave it open.
     private static final List<String> USERS =
             List.of("java.io.", "java.lang.", "java.nio.", "java.security.", "java.util.Properties#", "javax.imageio.");
 
-    /** Owns the thread pool that it gets. */
+    /// Owns the thread pool that it gets.
     private static final String CHANNEL_GROUP = "java.nio.channels.AsynchronousChannelGroup#";
 
     private static final Set<String> CLOSERS = Set.of("close", "shutdown", "shutdownNow", "closeQuietly");
@@ -93,12 +91,12 @@ public final class Resources {
     private final FlowProgram program;
     private final Functions functions;
     private final Exceptions exceptions;
-    /** Whether a method keeps or closes what it gets for a parameter. */
+    /// Whether a method keeps or closes what it gets for a parameter.
     private final Map<String, Boolean> takesOver = new HashMap<>();
 
     private final Map<String, List<Method>> openers = new HashMap<>();
 
-    /** The resources that the method opens and neither closes nor hands to anyone who could. */
+    /// The resources that the method opens and neither closes nor hands to anyone who could.
     public List<Leak> leaks(Method method) {
         var leaks = new ArrayList<Leak>();
         for (var index = 0; index < method.code().size(); index++) {
@@ -119,10 +117,9 @@ public final class Resources {
         return leaks;
     }
 
-    /**
-     * A call that can fail while the resource is open so that the exception leaves the method without closing it, or null.
-     * Only a resource that the method itself closes counts, since anyone else who has it may close it later.
-     */
+    /// A call that can fail while the resource is open so that the exception leaves the method without closing it,
+    /// or null. Only a resource that the method itself closes counts, since anyone else who has it may close it
+    /// later.
     private @Nullable Instruction failureBeforeClose(Method method, int opened) {
         var code = method.code();
         var aliases = aliases(method, code.get(opened).to());
@@ -175,7 +172,7 @@ public final class Resources {
         return i.isCall() && CLOSERS.contains(i.name()) && i.args().stream().anyMatch(aliases::contains);
     }
 
-    /** Whether something outside of the program can make the call fail. */
+    /// Whether something outside of the program can make the call fail.
     private boolean mayFail(Instruction i) {
         // A `close()` hardly ever fails.
         if ((!i.isCall() && i.op() != Op.NEW) || CLOSERS.contains(i.name())) {
@@ -191,7 +188,7 @@ public final class Resources {
                         || e.causes().stream().anyMatch(Exceptions::isFromOutside));
     }
 
-    /** The registers that hold the object, or one that closes it with itself. */
+    /// The registers that hold the object, or one that closes it with itself.
     private static Set<Integer> aliases(Method method, int register) {
         var aliases = new TreeSet<Integer>(Set.of(register));
         for (var isChanged = true; isChanged; ) {
@@ -207,7 +204,7 @@ public final class Resources {
         return aliases;
     }
 
-    /** Whether the instruction gives the object to someone who may close it later. */
+    /// Whether the instruction gives the object to someone who may close it later.
     private boolean isKept(Instruction i, Set<Integer> aliases, int depth) {
         return switch (i.op()) {
             case RETURN, SET_FIELD, SET_ELEMENT, THROW, LAMBDA, METHOD_REFERENCE -> true;
@@ -216,7 +213,7 @@ public final class Resources {
         };
     }
 
-    /** The methods between a call and what opens a resource, or null if the call opens none. */
+    /// The methods between a call and what opens a resource, or null if the call opens none.
     private @Nullable List<Method> openedBy(Method in, Instruction i, int depth) {
         if (i.op() == Op.NEW) {
             return TYPES.contains(i.type()) ? List.of() : null;
@@ -242,17 +239,15 @@ public final class Resources {
         return found.isEmpty() ? null : found;
     }
 
-    /**
-     * Whether the statement goes with its connection: one that the method opens itself, or one that a library gives to a
-     * function and takes back after it.
-     */
+    /// Whether the statement goes with its connection: one that the method opens itself, or one that a library
+    /// gives to a function and takes back after it.
     private boolean isConnectionClosed(Method method, Instruction statement) {
         var connection = statement.arg(0);
         return (method.isFunction() && method.parameters().contains(connection))
                 || functions.origins(method, connection).stream().anyMatch(o -> openedBy(method, o, 1) != null);
     }
 
-    /** The way to the resource that a method opens and returns, or an empty list. */
+    /// The way to the resource that a method opens and returns, or an empty list.
     private List<Method> openedAndReturned(Method method, int depth) {
         for (var i : method.code()) {
             if (i.op() != Op.RETURN || i.args().isEmpty()) {
@@ -268,7 +263,7 @@ public final class Resources {
         return List.of();
     }
 
-    /** Where the object in a register comes from, or the one inside if it closes that with itself. */
+    /// Where the object in a register comes from, or the one inside if it closes that with itself.
     private List<Instruction> unwrapped(Method method, int register) {
         var found = new ArrayList<Instruction>();
         var pending = new ArrayDeque<Integer>(List.of(register));
@@ -283,7 +278,7 @@ public final class Resources {
         return found;
     }
 
-    /** Whether someone closes the object in the register or keeps it for later. */
+    /// Whether someone closes the object in the register or keeps it for later.
     private boolean isTakenOver(Method method, int register, int depth) {
         var aliases = aliases(method, register);
         return method.code().stream()
@@ -295,7 +290,7 @@ public final class Resources {
                 && WRAPPERS.stream().anyMatch(i.symbol()::startsWith);
     }
 
-    /** Whether a call on the object itself gives it back, as the steps of a stream do. */
+    /// Whether a call on the object itself gives it back, as the steps of a stream do.
     private static boolean returnsItself(Instruction i, Set<Integer> aliases) {
         if (VIEWS.contains(i.symbol())) {
             return aliases.contains(i.arg(0));

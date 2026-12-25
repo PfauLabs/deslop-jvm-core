@@ -7,24 +7,22 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Set;
 
-/**
- * Immutable, deterministic subset of library models consumed during semantic extraction for
- * {@code blocking-in-async} and {@code time-in-test}.
- *
- * <p>Changes to {@link SemanticModels} alter {@link #fingerprint()}, which can be folded into
- * per-unit extraction cache keys so edits to non-semantic model sections do not invalidate caches.
- *
- * @param blockingCalls blocking call patterns ({@code owner#method} or {@code owner#prefix*})
- * @param nonBlockingCalls explicit non-blocking overrides
- * @param reactiveTypes reactive return type FQCNs / wildcards
- * @param asyncCallbackOwners async callback owner FQCNs / wildcards
- * @param asyncHandlerSupertypes async handler supertype FQCNs / wildcards
- * @param blockingOffloadMethods method names that offload work to a blocking pool
- * @param blockingSchedulerMethods method names that switch reactive/coroutine schedulers
- * @param blockingSchedulerTokens scheduler token names representing blocking thread pools
- * @param wallClocks wall-clock types or {@code owner#method} specs
- * @param sleepCalls sleep/delay {@code owner#method} specs
- */
+/// Immutable, deterministic subset of library models consumed during semantic extraction for
+/// `blocking-in-async` and `time-in-test`.
+///
+/// Changes to [SemanticModels] alter [#fingerprint()], which can be folded into
+/// per-unit extraction cache keys so edits to non-semantic model sections do not invalidate caches.
+///
+/// @param blockingCalls blocking call patterns (`owner#method` or `owner#prefix*`)
+/// @param nonBlockingCalls explicit non-blocking overrides
+/// @param reactiveTypes reactive return type FQCNs / wildcards
+/// @param asyncCallbackOwners async callback owner FQCNs / wildcards
+/// @param asyncHandlerSupertypes async handler supertype FQCNs / wildcards
+/// @param blockingOffloadMethods method names that offload work to a blocking pool
+/// @param blockingSchedulerMethods method names that switch reactive/coroutine schedulers
+/// @param blockingSchedulerTokens scheduler token names representing blocking thread pools
+/// @param wallClocks wall-clock types or `owner#method` specs
+/// @param sleepCalls sleep/delay `owner#method` specs
 public record SemanticModels(
         Set<String> blockingCalls,
         Set<String> nonBlockingCalls,
@@ -36,11 +34,11 @@ public record SemanticModels(
         Set<String> blockingSchedulerTokens,
         Set<String> wallClocks,
         Set<String> sleepCalls) {
-    /** Empty semantic models instance. */
+    /// Empty semantic models instance.
     public static final SemanticModels EMPTY = new SemanticModels(
             Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of());
 
-    /** Canonical constructor normalizing every set to an unmodifiable sorted {@link java.util.TreeSet}. */
+    /// Canonical constructor normalizing every set to an unmodifiable sorted [java.util.TreeSet].
     public SemanticModels {
         blockingCalls = FrozenCollections.sortedSet(blockingCalls);
         nonBlockingCalls = FrozenCollections.sortedSet(nonBlockingCalls);
@@ -54,11 +52,9 @@ public record SemanticModels(
         sleepCalls = FrozenCollections.sortedSet(sleepCalls);
     }
 
-    /**
-     * Computes a deterministic lowercase SHA-256 hex digest over all semantic model entries.
-     *
-     * @return 64-character SHA-256 hex fingerprint
-     */
+    /// Computes a deterministic lowercase SHA-256 hex digest over all semantic model entries.
+    ///
+    /// @return 64-character SHA-256 hex fingerprint
     public String fingerprint() {
         try {
             var md = MessageDigest.getInstance("SHA-256");

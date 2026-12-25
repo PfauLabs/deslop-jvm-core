@@ -1,6 +1,6 @@
 package io.pfaulabs.deslop.jvm.flow;
 
-/** Whether something is true, as far as that is known. */
+/// Whether something is true, as far as that is known.
 public enum Truth {
     YES,
     NO,
