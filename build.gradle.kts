@@ -159,6 +159,11 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.named<Javadoc>("javadoc") {
     options.encoding = "UTF-8"
     (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:all,-missing", "-quiet")
+    // The fonts are 4 MB of each archive on Maven Central, which limits the size of all releases in a month.
+    // Older versions of javadoc neither add them nor know the option.
+    if (javadocTool.get().metadata.languageVersion.asInt() >= 25) {
+        (options as StandardJavadocDocletOptions).addBooleanOption("-no-fonts", true)
+    }
 }
 
 val testJavaVersion = providers.gradleProperty("testJavaVersion").map(String::toInt)
