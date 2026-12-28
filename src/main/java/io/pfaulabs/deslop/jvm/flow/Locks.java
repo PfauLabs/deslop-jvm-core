@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /// The locks that a method holds at each access to a field.
@@ -179,7 +180,12 @@ public final class Locks {
     private boolean runsHere(Method method, int function) {
         var users =
                 method.code().stream().filter(i -> i.args().contains(function)).toList();
-        return !users.isEmpty() && users.stream().allMatch(i -> i.isCall() && functions.runsItsArguments(i));
+        return !users.isEmpty()
+                && users.stream()
+                        .allMatch(i -> i.isCall()
+                                && IntStream.range(0, i.args().size())
+                                        .filter(a -> i.arg(a) == function)
+                                        .allMatch(a -> functions.runsArgument(method, i, a)));
     }
 
     private static Set<String> common(Set<String> a, Set<String> b) {

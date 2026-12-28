@@ -185,10 +185,10 @@ public final class Exceptions {
         var library = possible.isEmpty() ? program.libraryMethod(call.symbol()) : null;
         var arguments = new ArrayList<Argument>();
         var runs = new ArrayList<Integer>();
-        var runsAll = possible.isEmpty() && functions.runsItsArguments(call);
         for (var i = 0; i < call.args().size(); i++) {
             arguments.add(argument(method, call.arg(i)));
-            if (runsAll || (i == 0 && functions.isInvocation(call))) {
+            if ((possible.isEmpty() && functions.runsArgument(method, call, i))
+                    || (i == 0 && functions.isInvocation(call))) {
                 runs.add(i);
             }
         }
